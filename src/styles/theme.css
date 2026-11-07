@@ -1,0 +1,97 @@
+/*
+ * AgentBus Mission Control - dark theme tokens.
+ * Page background luminance <= 0.10; body text >= 4.5:1; focus ring 2px >= 3:1.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --bg-page: #0b0d12;
+  --bg-surface: #151922;
+  --bg-raised: #1d2230;
+  --border: #323a4d;
+
+  --text: #e6e8ee;
+  --text-muted: #a9b0c0;
+
+  --focus-ring: #7cc4ff;
+  --focus-ring-width: 2px;
+
+  --danger: #ff8a8a;
+  --accent: #7cc4ff;
+
+  /* Priority colors (always shown with a text label). */
+  --priority-low: #8fd694;
+  --priority-medium: #ffd479;
+  --priority-high: #ffa35c;
+  --priority-critical: #ff7a90;
+
+  /* Agent status colors (always shown with a text label). */
+  --status-online: #5fe08a;
+  --status-busy: #ffc34d;
+  --status-offline: #9aa3b5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible,
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.error-text {
+  color: var(--danger);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.badge::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-online { color: var(--status-online); }
+.status-busy { color: var(--status-busy); }
+.status-offline { color: var(--status-offline); }
+
+.priority-Low { color: var(--priority-low); }
+.priority-Medium { color: var(--priority-medium); }
+.priority-High { color: var(--priority-high); }
+.priority-Critical { color: var(--priority-critical); }

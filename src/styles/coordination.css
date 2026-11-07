@@ -1,0 +1,253 @@
+/*
+ * Coordination panels inside the task detail view: recovery, phase, worktree and timeline.
+ * Colors come from the theme.css tokens. Focus rings are inherited from theme.css and not removed here.
+ */
+
+.coord-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.coord-section h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.coord-section h4 {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.coord-muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.coord-value {
+  font-weight: 600;
+}
+
+.coord-notice {
+  margin: 0;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.9rem;
+}
+
+.coord-error {
+  margin: 0;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.coord-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.coord-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.coord-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.coord-input {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.4rem 0.55rem;
+  font: inherit;
+  width: 100%;
+}
+
+.coord-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.coord-input:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.coord-textarea {
+  min-height: 3.5rem;
+  resize: vertical;
+}
+
+.coord-counter {
+  align-self: flex-end;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.coord-counter.over {
+  color: var(--danger);
+}
+
+.coord-field-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.875rem;
+}
+
+.coord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.coord-actions .coord-spacer {
+  flex: 1 1 auto;
+}
+
+.coord-btn {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.35rem 0.8rem;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.coord-btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.coord-btn.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.coord-btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.coord-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.coord-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.8rem;
+  margin: 0;
+}
+
+.coord-fields dt {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.coord-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.coord-state-unavailable {
+  color: var(--status-busy);
+}
+
+.coord-state-recorded {
+  color: var(--status-online);
+}
+
+.coord-state-not_configured {
+  color: var(--text-muted);
+}
+
+.coord-list,
+.coord-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.coord-list li,
+.coord-entry {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+
+.coord-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.coord-record-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.coord-record-body {
+  margin: 0.2rem 0 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.15rem 0.6rem;
+}
+
+.coord-record-body dt {
+  font-weight: 600;
+}
+
+.coord-record-body dd {
+  margin: 0;
+}
+
+.coord-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.coord-type {
+  color: var(--accent);
+}
+
+.coord-summary {
+  margin: 0;
+}
+
+.coord-meta {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}

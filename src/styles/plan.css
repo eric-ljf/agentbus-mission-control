@@ -1,0 +1,177 @@
+/* Plan view. Colors come from theme.css tokens; every state is also stated in text. */
+
+.plan-view {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.plan-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.plan-notice,
+.plan-alert,
+.plan-empty {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  overflow-wrap: anywhere;
+}
+
+.plan-alert {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border-color: var(--danger);
+}
+
+.plan-alert p {
+  margin: 0;
+}
+
+.plan-wave {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.plan-wave-title {
+  margin: 0;
+  font-size: 1rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Tasks on the left, handoff and checkpoint beside them. Wraps when the side pane is narrow. */
+.plan-wave-body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.plan-wave-tasks {
+  flex: 2 1 16rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.plan-wave-gates {
+  flex: 1 1 14rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.plan-group h4,
+.plan-gate h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.plan-group-ready {
+  padding: 0.4rem;
+  border: 1px dashed var(--accent);
+  border-radius: 6px;
+}
+
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.plan-task {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.plan-task-title {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.plan-task-title:hover {
+  text-decoration: underline;
+}
+
+.plan-task-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.plan-task-reason {
+  margin: 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.plan-handoff-title {
+  font-weight: 600;
+}
+
+.plan-handoff-note {
+  overflow-wrap: anywhere;
+}
+
+.plan-requires {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.plan-checkpoint {
+  display: inline-flex;
+  align-self: flex-start;
+  margin: 0;
+}
+
+.plan-checkpoint-blocked {
+  color: var(--danger);
+}
+
+.plan-checkpoint-pending {
+  color: var(--text-muted);
+}
+
+.plan-muted {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}

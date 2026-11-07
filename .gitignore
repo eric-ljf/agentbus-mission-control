@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Local store (created at first start)
+data/
+
+# Build output
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.DS_Store
+.vscode/
+.idea/

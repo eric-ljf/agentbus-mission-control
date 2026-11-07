@@ -1,0 +1,71 @@
+/* App shell: stacked below 1280px, three panes at 1280px and above. */
+
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+
+.app-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 0.75rem; padding: 0.75rem 1rem; border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+.app-header h1 { margin: 0; font-size: 1.25rem; }
+.app-header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+
+/* Plan, Team and Skills toggles. aria-pressed marks the open view. */
+.app-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.view-toggle[aria-pressed='true'] {
+  background: var(--bg-raised); border-color: var(--accent); color: var(--accent);
+}
+
+/* Execution HUD strip above the panes, shown on every view. */
+.app-hud-strip { padding: 0.75rem 1rem 0; }
+.app-hud-cycle { margin: 0.5rem 0 0; color: var(--danger); font-weight: 600; }
+
+/* Bar above an open Plan, Team or Skills view in the side pane. */
+.side-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.side-panel-bar { display: flex; justify-content: flex-end; }
+
+.banner {
+  background: #4a1d24; color: #ffd9de; border-bottom: 1px solid var(--danger);
+  padding: 0.5rem 1rem; font-weight: 600;
+}
+
+.app-toast {
+  display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 1rem;
+  background: var(--bg-raised); border-bottom: 1px solid var(--border);
+}
+
+.app-panes { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; flex: 1; min-width: 0; }
+.pane { min-width: 0; }
+
+@media (min-width: 1280px) {
+  .app-panes {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr) 290px;
+    gap: 0.75rem;
+    padding: 0.75rem;
+    align-items: start;
+  }
+  .pane-side { max-height: calc(100vh - 6rem); overflow-y: auto; }
+  .pane-board { overflow-x: auto; }
+}
+
+.pane-side { display: flex; flex-direction: column; gap: 1rem; }
+
+/* Simulate toggle */
+.simulate { display: flex; align-items: center; gap: 0.5rem; }
+.simulating-indicator { color: var(--status-online); letter-spacing: 0.05em; }
+.simulating-indicator::before { animation: sim-pulse 1.2s ease-in-out infinite; }
+
+@keyframes sim-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .simulating-indicator::before { animation: none; }
+}
+
+/* Reset */
+.reset { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.reset-confirm { background: var(--bg-raised); border: 1px solid var(--danger); border-radius: 6px; padding: 0.35rem 0.6rem; }
+.danger-btn { border-color: var(--danger); color: var(--danger); }

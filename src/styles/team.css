@@ -1,0 +1,167 @@
+/* Team view and read-only Skill inventory. Colors come from theme.css tokens. */
+
+/* Team view */
+
+.team,
+.skills {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.team-title,
+.skills-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+
+.team-group + .team-group {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.team-group-name {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.team-task-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.team-task {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+}
+
+.team-task-title {
+  flex: 1 1 100%;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.team-task-meta {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.team-empty,
+.skills-note,
+.skill-message {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.team-empty,
+.skill-message {
+  font-style: italic;
+}
+
+/* Skill inventory */
+
+.skills-note {
+  margin: -0.35rem 0 0.75rem;
+  font-size: 0.9rem;
+}
+
+.skill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 0.75rem;
+}
+
+.skill-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.skill-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.skill-name {
+  margin: 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.skill-validity {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.skill-valid {
+  color: var(--accent);
+}
+
+.skill-invalid {
+  color: var(--danger);
+}
+
+.skill-kind,
+.skill-path {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.skill-description {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.skill-reason {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.skill-fields {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.skill-fields > div {
+  display: contents;
+}
+
+.skill-fields dt {
+  color: var(--text-muted);
+}
+
+.skill-fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
