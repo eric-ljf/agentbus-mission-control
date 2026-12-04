@@ -1,6 +1,6 @@
 ---
 name: coordinate-recover
-description: Record what failed on a blocked or interrupted task, what was attempted, and the safe next action, without changing its status, assignee or verdicts.
+description: Record what failed on a blocked or interrupted task, what was attempted, and the safe next action, without changing its status, assignee or verdicts. Use when a task is blocked, a run was interrupted, or an agent cannot continue.
 kind: coordinate
 statuses: In Progress, Blocked
 phases: Recovering, Executing

@@ -1,6 +1,6 @@
 ---
 name: using-git-worktrees
-description: Check Git read-only, then record worktree metadata the user created by hand, or stop when Git is unavailable.
+description: Check Git read-only, then record worktree metadata the user created by hand, or stop when Git is unavailable. Use when an agent works in its own Git worktree and the task should record where.
 kind: playbook
 statuses: Queued, In Progress, Blocked
 phases: Planned, Executing, Recovering

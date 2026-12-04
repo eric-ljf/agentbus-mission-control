@@ -1,6 +1,6 @@
 ---
 name: swarm-planner
-description: Read the dependency-aware Execution_Plan from GET /api/plan and report its waves, ready Tasks, waiting reasons, Wave_Handoff and Wave_Checkpoint. Changes no Task_Status.
+description: Read the dependency-aware Execution_Plan from GET /api/plan and report its waves, ready Tasks, waiting reasons, Wave_Handoff and Wave_Checkpoint. Changes no Task_Status. Use when you need to know what can run now, what waits and why, before starting work.
 kind: swarm
 statuses: Queued, In Progress, Blocked, In Review, Done
 phases: Planned, Executing, Verifying, Recovering, Reviewing, Completed
@@ -65,7 +65,7 @@ A plan summary that a coordinator can act on:
 ### 3. Read the handoff and checkpoint of each wave
 
 - **Wave_Handoff**: for every Task in the wave, the latest Handoff_Note of each of its prerequisites, including prerequisites that are already `Done`. Progress_Notes do not appear here. A prerequisite without a Handoff shows "no handoff note".
-- **Wave_Checkpoint**: an object with `id` (`wave-<index>`), `status` (`blocked` or `pending`), and `requires`. The `requires` list has three conditions: every Task of the wave is `Done` through the Review_Gate, no Task needs attention, and the receiving Agent has read each Wave_Handoff note. The checkpoint is satisfied when every Task of the wave is `Done`. The wave then leaves the plan.
+- **Wave_Checkpoint**: an object with `id` (`wave-<index>`), `status` (`blocked` or `pending`), and `requires`. The `requires` list has three conditions: every Task of the wave is `Done` through the Review_Gate, no Task needs attention, and the receiving Agent has read each Wave_Handoff note. The API cannot observe reading, so record it: the receiving Agent posts a Progress_Note starting with `Read wave handoff:` on its Task. The API marks the checkpoint satisfied when every Task of the wave is `Done`. The wave then leaves the plan.
 
 ### 4. Change Dependencies only on request
 

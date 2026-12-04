@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "AgentBus Mission Control - a single-user, local AI agent mission-control dashboard.",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26"
+  },
   "scripts": {
     "dev": "concurrently --kill-others-on-fail --names API,Frontend \"npm:dev:api\" \"npm:dev:web\"",
     "dev:api": "node server/index.js",

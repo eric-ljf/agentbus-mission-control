@@ -1,7 +1,7 @@
 // Simulator unit tests with an injected timer (tasks.md 5.5).
 import { describe, expect, it, vi } from 'vitest';
 import { changeStatus, createTask } from './domain/tasks.js';
-import { pickSimulatedAction, PROGRESS_PHRASES } from './domain/simulator-rules.js';
+import { applySimulatedAction, pickSimulatedAction, PROGRESS_PHRASES } from './domain/simulator-rules.js';
 import { createSimulator, MAX_INTERVAL_MS, MIN_INTERVAL_MS, nextInterval } from './simulator.js';
 import { createSeedState } from './store/seed.js';
 
@@ -142,6 +142,16 @@ describe('createSimulator', () => {
     await sim.tick();
     expect(store.getState().notes).toHaveLength(0);
     expect(pickSimulatedAction(store.getState(), rng, (id) => id === taskId)).toBeNull();
+  });
+
+  it('skips an action whose task was moved or reassigned after it was picked', () => {
+    const { state, taskId } = busyState();
+    const action = pickSimulatedAction(state, rng);
+    const moved = changeStatus(state, taskId, 'Blocked', {}, makeCtx()).state;
+    const out = applySimulatedAction(moved, action, makeCtx());
+    expect(out.skipped).toBe(true);
+    expect(out.events).toEqual([]);
+    expect(out.state).toBe(moved);
   });
 
   it('never picks the assignee as reviewer when it moves a task to In Review', () => {

@@ -1,6 +1,6 @@
 ---
 name: parallel-task
-description: Dispatch the ready Tasks of one wave to their assigned Agents in parallel, record the wave context handoff, and gate the next wave on verification. Starts only ready Tasks.
+description: Dispatch the ready Tasks of one wave to their assigned Agents in parallel, record the wave context handoff, and gate the next wave on verification. Starts only ready Tasks. Use when the ready, already-assigned tasks of one wave should start together.
 kind: swarm
 statuses: Queued, In Progress, Blocked, In Review, Done
 phases: Executing, Verifying, Recovering, Reviewing, Completed
@@ -32,7 +32,7 @@ Use this Skill to run one wave of the Execution_Plan. It starts only ready Tasks
 - A Task in the wave becomes `Blocked` or gets Needs_Attention. Stop dispatching the wave. Record a Recovery_Record for that Task, then report. The user decides the next step.
 - Any status, phase, assignee, note or verdict request returns an error. Stop and report the status code and error envelope. Do not retry a conflict with a different status.
 - `GET /api/plan` returns 409 with reason `dependency_cycle`. Stop without dispatching anything.
-- A ready Task has no assignee. Do not dispatch it. Ask the user to assign it.
+- A ready Task has no assignee. Do not dispatch it. Assign it first with `dispatching-parallel-agents` (first assignment, no note) or `coordinate-agents`, or ask the user.
 - Two ready Tasks in the same wave name a shared file, or a ready Task names a file that another Task in this run already changes. Do not run them in parallel. Ask the user which Task goes first.
 - A Verdict is `Rejected`. Stop and report the Verdict_Comment. The Task returns to `In Progress` with phase `Executing`. Resume it only when the user says so.
 - The plan shows a waiting Task you were about to start. Never move a waiting Task to `In Progress` by hand. Its readiness is the only permission to start it.

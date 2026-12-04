@@ -1,6 +1,6 @@
 ---
 name: dispatching-parallel-agents
-description: Start several independent Tasks of one Wave together, one agent per Task, then collect and record each result.
+description: Start several independent Tasks of one Wave together, one agent per Task, then collect and record each result. Use when a wave has two or more ready tasks with no shared files.
 kind: playbook
 statuses: Queued, In Progress, Blocked, In Review
 phases: Planned, Executing, Recovering, Reviewing
@@ -32,7 +32,7 @@ Use this playbook when a Wave of the Execution_Plan holds two or more ready Task
 
 - Two candidate Tasks share a file or have a Dependency between them. Keep one of them out of this run and report the pair.
 - No online Agent is free for a candidate Task. Leave that Task in Queued and report it.
-- A Task already has an assignee. Do not reassign it in this playbook. Report it.
+- A Task already has an assignee. Keep that assignee: this playbook never reassigns. If that agent is online, dispatch the Task to it as in `parallel-task`; otherwise leave the Task in Queued and report it.
 - Any request in the dispatch or collection steps fails. Stop starting new Tasks. Leave the Tasks already in progress in their current status. Report the Task id, the step, and the error code.
 - A candidate Task is no longer Queued or has needsAttention set when its turn comes. Skip it and report the reason.
 

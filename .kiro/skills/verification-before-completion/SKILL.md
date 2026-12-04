@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Verify the work, record a verification note in the Verifying phase, then move the Task to In Review for a reviewer.
+description: Verify the work, record a verification note in the Verifying phase, then move the Task to In Review for a reviewer. Use when work is finished and is about to be sent for review.
 kind: playbook
 statuses: In Progress, In Review
 phases: Verifying, Reviewing

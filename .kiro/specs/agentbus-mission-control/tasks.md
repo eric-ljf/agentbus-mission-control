@@ -126,11 +126,11 @@ Implementation language is JavaScript (ES modules), matching the design: a Node 
     - Bind port (default 4000, `PORT` override) first; on `EADDRINUSE` print `API port N is already in use` and exit 1 before opening the Store; then load Store (exit 1 with load error on corruption), start Simulator if persisted enabled, print API and `Frontend: http://localhost:5173` URLs
     - _Requirements: 11.6, 11.7, 13.1, 13.6, 13.7_
 
-  - [ ]* 5.4 Write API integration tests with supertest
+  - [x]* 5.4 Write API integration tests with supertest
     - Status codes and error shapes across routes, review gate conflict, `illegal_transition`, `needs_attention` and `reviewer_is_assignee` error shapes, the `attention/clear` endpoint, no event on rejected requests, SSE signal on change
     - _Requirements: 1.6, 1.7, 1.8, 3.5, 3.8, 4.7, 4.10, 5.4, 6.5, 6.6, 6.10, 7.5, 7.6, 7.8, 9.9_
 
-  - [ ]* 5.5 Write Simulator unit tests with fake timers
+  - [x]* 5.5 Write Simulator unit tests with fake timers
     - Default off, 15% threshold with injected rng, stop within 1 second, skip when task moved
     - _Requirements: 10.1, 10.3, 10.5, 10.10_
 
@@ -442,6 +442,24 @@ These tasks implement Requirements 14 to 29 and Design sections "Enhancement sco
 - Checkpoints ensure incremental validation
 - Property tests validate the universal correctness properties from the design (Properties 1 to 30), including the status-transition table (26, 27), the review loop cap (28, 29) and reviewer independence (30)
 - Timing targets (2.6, 8.5, 9.8), the 1280 px layout and focus-ring appearance are verified manually with the README demo script
+
+## Review Follow-up Tasks (2026-12-04)
+
+See `docs/review-2026-12-04.md`.
+
+- [x] 30. Local-only API (Req 30)
+  - `server/http/guard.js`, bind `127.0.0.1`, network worktree paths refused; tests in `server/http/guard.test.js`, `server/domain/worktree.network.test.js`
+- [x] 31. Real AI run safety (Req 31)
+  - Per-task lock and total cap, cancel on disconnect and shutdown, process-tree kill, WSL login shell with `timeout`, Verifying phase, available reviewer only, note within limit, simulator skip; tests in `server/ai-executor.test.js`, `server/simulator.test.js`, `src/hooks/useAiRuns.test.jsx`, `src/components/TaskCard.ai.test.jsx`
+- [x] 32. Demo scenario (Req 32)
+  - `server/store/demo.js`, `POST /api/demo`, empty-board prompt; tests in `server/store/demo.test.js`, `src/App.demo.test.jsx`
+- [x] 33. Core rule tests (covers 5.4 and 5.5)
+  - `server/http/core.api.test.js`: transitions, Review Gate, reviewer independence on the status and verdict endpoints, three-rejection cap and Clear, handoff note, progress note
+  - `server/simulator.test.js`: off by default, resume, one timer, stop and stale timer, rollback on failed save, skip moved task, reviewer never the assignee
+- [x] 34. Frontend fixes
+  - Reviewer selects exclude the assignee; Reset focuses Cancel; focus after move, delete and open; stronger control borders; ordered live data; activity paging merge; skills error; error boundary
+- [ ]* 35. Remaining optional tests
+  - Property tests 2.8 to 2.13 and 7.8 (Properties 1 to 30), Store round-trip properties (4.2), the full component list of 7.9, theme contrast tests (7.10), dependency allow-list smoke test (9.2)
 
 ## Task Dependency Graph
 

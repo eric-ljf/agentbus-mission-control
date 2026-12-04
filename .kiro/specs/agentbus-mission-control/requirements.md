@@ -504,8 +504,46 @@ Notes: `Queued → Done` is an illegal transition and SHALL be rejected with a c
 1. THE Mission_Control SHALL preserve the behavior of Requirements 1 to 13 for agents, tasks, handoffs, review gates, activity events, the simulator, persistence, live updates and the responsive layout.
 2. WHEN a state change introduced by this enhancement is requested, THE API SHALL apply the change through the Mutator and persist it before returning a success response.
 3. WHEN a state change introduced by this enhancement is persisted, THE API SHALL send an SSE change signal of kind `tasks`, and SHALL also send kind `activity` when an Activity_Event was recorded.
-4. THE Mission_Control SHALL add no external service, database, queue service, worker runtime or agent runtime, and SHALL add no runtime entry to the `dependencies` section of `package.json`.
+4. THE Mission_Control SHALL add no external service, database, queue service, worker runtime or agent runtime, and SHALL add no runtime entry to the `dependencies` section of `package.json`. The opt-in Real AI run of Requirement 31 is the one exception: it starts an already installed local CLI on an explicit user click and adds no dependency.
 5. THE Mission_Control SHALL NOT delete any project file or generated build output as part of this enhancement.
 6. THE Mission_Control SHALL NOT enable automatic approvals, and SHALL NOT use a permission-bypass option, in any script, Skill file or documentation it adds.
 7. THE Mission_Control SHALL NOT run any Git command that changes repository state.
 8. THE Mission_Control SHALL write every Skill file and documentation text as original project text that uses workflow patterns only, and SHALL NOT copy source code or prose from third-party repositories.
+
+### Requirement 30: Local-Only API
+
+**User Story:** As the only user, I want the API to answer only my own machine and my own frontend, so that other machines and web pages cannot read or change my data or start AI runs.
+
+#### Acceptance Criteria
+
+1. THE API SHALL listen on the IPv4 loopback address `127.0.0.1` only.
+2. IF a request carries a `Host` header whose host name is not `localhost`, `127.0.0.1` or `[::1]`, THEN THE API SHALL answer 403 with error code `forbidden` and change nothing.
+3. IF a request carries an `Origin` header that is not an `http` or `https` origin on a loopback host, including the opaque origin `null`, THEN THE API SHALL answer 403 with error code `forbidden` and change nothing.
+4. IF a request carries `Sec-Fetch-Site: cross-site`, THEN THE API SHALL answer 403 with error code `forbidden` and change nothing.
+5. IF a Worktree_Metadata path starts with two slashes or backslashes (a network or device path), THEN THE API SHALL reject it with a validation error of reason `network_path`, and THE API SHALL NOT check the existence of such a path.
+
+### Requirement 31: Real AI Run (Opt-In)
+
+**User Story:** As a user, I want to run a real model on one task when I choose to, so that I can see real output without giving the model write access or letting it run on its own.
+
+#### Acceptance Criteria
+
+1. THE Frontend SHALL show a Run AI control only on an assigned Task in `In Progress`, and SHALL start a run only when the user activates it.
+2. WHEN a run is requested, THE API SHALL start the local OpenCode CLI with the read-only `plan` agent, passing the prompt as a single argument that no shell parses.
+3. WHILE a run is in progress for a Task, THE API SHALL refuse another run for that Task with a 409 conflict of reason `ai_run_in_progress`, and SHALL refuse runs beyond the configured total (default 1) with reason `ai_busy`.
+4. IF a run exceeds its time limit (default 120 seconds), is cancelled by the user, or the client disconnects, THEN THE API SHALL end the CLI process and its child processes and SHALL leave the Task unchanged.
+5. WHEN a run succeeds, THE API SHALL record the output (at most 900 characters, and a note within the 1000 character limit) as a Progress_Note by the assignee, set Task_Phase `Verifying`, and move the Task to `In Review` with a requested Reviewer, or else Rumi or another agent that is not `offline` and not the assignee. IF no such agent exists, THEN THE Task SHALL stay `In Progress` in phase `Verifying`.
+6. IF the Task changed status or assignee while the model was running, THEN THE API SHALL discard the output with a 409 conflict of reason `ai_task_changed`.
+7. WHILE a run is in progress, THE Frontend SHALL show the elapsed seconds and a Cancel control, SHALL disable Move, Edit, Handoff, Delete and dragging for that Task, and SHALL keep a failure message until the user dismisses it, also when the card moves to another column.
+8. WHILE a run is in progress for a Task, THE Simulator SHALL NOT act on that Task.
+
+### Requirement 32: Demo Scenario
+
+**User Story:** As a presenter, I want to load a ready-made scenario, so that every view has meaningful content on first start.
+
+#### Acceptance Criteria
+
+1. WHEN `POST /api/demo` is called with `{ "confirm": true }`, THE API SHALL replace the Store contents with the seeded agents and a demo set of Tasks built through the domain operations, turn the Simulator off, and answer 201.
+2. THE demo SHALL contain Tasks in all five Task_Status values, Dependencies forming three waves without a cycle, one handoff, one `Rejected` Verdict, and one Recovery_Record.
+3. IF `confirm` is not `true`, THEN THE API SHALL answer a validation error of reason `confirmation_required` and change nothing.
+4. WHILE the board has no Tasks, THE Frontend SHALL offer a "Load demo scenario" control.

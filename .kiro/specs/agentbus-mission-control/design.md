@@ -458,12 +458,22 @@ Validation: a missing frontmatter block, or a `name` that differs from the folde
 - `ActivityTimeline`: type and agent filters, "Load more" (pages of 100), error with retry, unavailable-task message.
 - Theme: CSS variables, background luminance below 0.10, text contrast at least 4.5:1, 2 px focus ring with at least 3:1 contrast, priority = label + distinct color.
 
+### Local-only guard, Real AI and demo (review follow-up, Req 30 to 32)
+
+- `server/http/guard.js` (`localOnly` middleware, first in the app): rejects non-loopback `Host`, non-loopback or opaque `Origin`, and `Sec-Fetch-Site: cross-site` with 403 `forbidden`. `server/index.js` binds `127.0.0.1`; the Vite proxy targets `127.0.0.1` because `localhost` may resolve to `::1`.
+- `server/ai-executor.js`: a `Map<taskId, AbortController>` holds runs in flight (one per task, `maxRuns` in total). `runProcess` decodes UTF-8 streams, caps stdout and stderr, and on timeout, abort or shutdown calls `killTree` (`taskkill /T /F` on Windows, process-group kill elsewhere). On Windows the call is `wsl.exe -e sh -lc <fixed script> agentbus-ai <seconds> <bin> run ... <prompt>`; the script passes every value through `"$@"` and wraps the CLI in `timeout`. The route aborts the run when the response closes before it finished. After the model answers, inside `store.run`: progress note, `setPhase(Verifying)`, then `changeStatus(In Review)` with `chooseReviewer`.
+- `createSimulator({ isTaskBusy })`: `pickSimulatedAction` skips tasks for which `isTaskBusy(id)` is true; `index.js` passes `aiExecutor.isRunning`.
+- `server/http/sse.js`: signals queued in one event-loop turn are merged and flushed once (`setImmediate`), so the Store's notify and the route's broadcast for the same change cost one refetch.
+- `server/store/demo.js` (`buildDemoState`) and `POST /api/demo` (Req 32).
+- Frontend: `useAiRuns` keeps run state in `App` (survives card remounts); `useLiveData` keeps a request number per resource and drops late responses; `ActivityTimeline` merges new events over pages loaded with "Load more"; `ErrorBoundary` wraps `App`; `HandoffTarget` uses the shared `Modal`.
+- Layout: Plan, Team and Skills stay in the side pane so the board remains visible (Req 21.4). At 1600 px and wider the side pane is 400 px.
+
 ### Startup and process management
 
 - Root `npm run dev` runs `concurrently --kill-others-on-fail --names API,Frontend "npm:dev:api" "npm:dev:web"`.
-- `dev:api` starts `node server/index.js` on port 4000 (override via `PORT`). `dev:web` starts Vite on 5173 with `strictPort` and a proxy of `/api` to the API.
+- `dev:api` starts `node server/index.js` on `127.0.0.1:4000` (override via `AGENTBUS_API_PORT`, then `PORT`; the Vite proxy reads the same variables). `dev:web` starts Vite on 5173 with `strictPort` and a proxy of `/api` to the API.
 - API handles `EADDRINUSE` by printing `API port 4000 is already in use` and exiting with code 1 before touching the Store. The Store is opened only after the port is bound, so a port conflict can never modify the file (Req 13.6).
-- Vite prints its URL; the API also prints `Frontend: http://localhost:5173`.
+- Vite prints its URL; the API also prints `Frontend: http://localhost:<AGENTBUS_FRONTEND_PORT or 5173>`.
 
 ## Data Models
 

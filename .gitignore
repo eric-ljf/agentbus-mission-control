@@ -10,6 +10,12 @@ dist/
 # Logs
 *.log
 npm-debug.log*
+logs/
+# Test coverage
+coverage/
+# Local environment files
+.env
+.env.*
 
 # Editor / OS
 .DS_Store

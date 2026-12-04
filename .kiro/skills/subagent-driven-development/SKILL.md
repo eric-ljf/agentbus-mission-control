@@ -1,6 +1,6 @@
 ---
 name: subagent-driven-development
-description: An orchestrator dispatches one implementation agent per Task and routes each result through the Review_Gate. The orchestrator never edits code itself.
+description: An orchestrator dispatches one implementation agent per Task and routes each result through the Review_Gate. The orchestrator never edits code itself. Use when an orchestrator hands each task of a plan to its own implementation agent.
 kind: playbook
 statuses: Queued, In Progress, Blocked, In Review, Done
 phases: Planned, Executing, Verifying, Recovering, Reviewing, Completed

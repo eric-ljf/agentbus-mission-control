@@ -1,6 +1,6 @@
 ---
 name: coordinate-task
-description: Move one task through progress notes, verification and review request, one step at a time, without skipping the review gate.
+description: Move one task through progress notes, verification and review request, one step at a time, without skipping the review gate. Use when one assigned task needs to be carried from start to the review request.
 kind: coordinate
 statuses: Queued, In Progress, Blocked, In Review
 phases: Planned, Executing, Verifying, Reviewing

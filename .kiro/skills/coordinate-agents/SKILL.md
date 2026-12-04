@@ -1,6 +1,6 @@
 ---
 name: coordinate-agents
-description: Assign open tasks to agents and rebalance them, recording each change as a first assignment or a handoff.
+description: Assign open tasks to agents and rebalance them, recording each change as a first assignment or a handoff. Use when open tasks need an owner or work must move between agents.
 kind: coordinate
 statuses: Queued, In Progress, Blocked
 phases: Planned, Executing, Recovering

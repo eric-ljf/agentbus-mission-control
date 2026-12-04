@@ -1,0 +1,25 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run domain tests on save",
+      "description": "After a file under server/domain is saved, run that folder's unit and property tests so a broken rule shows up at once.",
+      "trigger": "PostFileSave",
+      "matcher": "server[\\\\/]domain[\\\\/][^\\\\/]+\\.js$",
+      "action": {
+        "type": "command",
+        "command": "npx vitest --run server/domain",
+        "timeout": 180
+      }
+    },
+    {
+      "name": "Review gate reminder",
+      "description": "Before a turn ends, remind the agent of the review gate and the checks that must pass.",
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Before you finish: if you changed code, confirm `npm test` and `npm run build` pass. Never move a task from In Review to Done except through an Approved verdict from a reviewer who is not the assignee, and never add a control that runs a skill or the AI without an explicit user click."
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 ---
 name: coordinate-setup
-description: Prepare the project for coordination by checking the API, agents, skill inventory, Git status and plan, and by adding dependencies or worktree metadata only when asked.
+description: Prepare the project for coordination by checking the API, agents, skill inventory, Git status and plan, and by adding dependencies or worktree metadata only when asked. Use when starting coordination on a project or checking that the API and agents are ready.
 kind: coordinate
 statuses: Queued, In Progress, Blocked, In Review
 phases: Planned, Executing, Recovering, Reviewing

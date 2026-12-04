@@ -1,106 +1,199 @@
 # AgentBus Mission Control
 
-A single-user, local mission-control dashboard for a team of AI agents. Manage agents, create and assign tasks, hand work off with a context note, review it with approve or reject verdicts, and follow everything on an activity timeline. A Simulate toggle makes busy agents post progress so the board looks alive. Assigned In Progress tasks also have an explicit **Run AI** action that calls the local OpenCode CLI in read-only mode. No login is required.
+A single-user, local mission-control dashboard for a team of AI agents. Assign tasks, hand work over
+with a context note, plan dependent work in parallel waves, record recovery for blocked work, and
+pass every result through a review gate before it counts as done. No login; everything runs on your
+machine.
 
-## Prerequisites
+![Board with the demo scenario](docs/screenshots/board.png)
 
-- Node.js 22.22.2 or newer on the 22.x line, 24.15.0 or newer on the 24.x line, or 26+. This floor comes from the installed dev tooling (`jsdom` requires `^22.22.2 || ^24.15.0 || >=26`, `vitest` requires `^22.12.0 || ^24.0.0 || >=26`, `concurrently` requires `>=22`, `vite` requires `^20.19.0 || >=22.12.0`). Node 20 and earlier are not supported.
-- npm (bundled with Node.js).
-- Free local ports: 4000 (API) and 5173 (Frontend).
+## What it does
 
-Check your version with `node -v`.
+- **Board and agents.** Five columns (Queued, In Progress, Blocked, In Review, Done), drag and drop
+  or the keyboard **Move to** menu, four demo agents with online/busy/offline status.
+- **Handoffs.** Reassigning a task needs a 1 to 280 character note. The note carries the task's
+  dependency and recovery context to the next agent.
+- **Review gate.** `In Review -> Done` happens only through an **Approved** verdict from a reviewer
+  who is not the assignee. A rejection needs a comment and sends the task back. Three rejections in
+  a row set **Needs Attention**, which blocks verdicts until you clear it.
+- **Dependencies and waves.** Tasks can depend on other tasks; cycles are refused. The **Plan** view
+  groups unfinished work into waves: what can run in parallel now, what waits and why, plus a
+  handoff and a checkpoint per wave. The **Execution HUD** above the board summarises it.
+- **Phases and recovery.** Each task has an execution phase (Planned, Executing, Verifying,
+  Recovering, Reviewing, Completed) that refines its status. A blocked task gets a recovery record:
+  what failed, what was tried, and the safe next step.
+- **Team and Skills views.** Who is working on what, and a read-only list of the agent playbooks in
+  `.kiro/skills/`.
+- **Worktree metadata.** Record the path and branch an agent works in. Git is only read, never run.
+- **Simulate.** Busy agents post progress every 3 to 8 seconds so the board looks alive.
+- **Run AI (optional).** On an assigned In Progress task, one click runs the local OpenCode CLI in
+  its read-only `plan` agent and posts the answer to the timeline. See [Real AI](#real-ai-run-ai).
 
-## Install
+| Plan view | Team view |
+| --- | --- |
+| ![Plan view](docs/screenshots/plan.png) | ![Team view](docs/screenshots/team.png) |
+
+## Quick start
+
+Requires Node.js `^22.22.2`, `^24.15.0` or `>=26` (the floor comes from the test tooling: jsdom,
+vitest, concurrently, vite). Check with `node -v`.
 
 ```bash
 npm install
-```
-
-## Run
-
-```bash
 npm run dev
 ```
 
-This starts the API and the Frontend together. The console prints:
+Open http://localhost:5173. On an empty board, click **Load demo scenario** to get a small release
+with three waves of dependencies, a task in review after a rejection, and a blocked task with a
+recovery record.
 
-- API: http://localhost:4000
-- Frontend: http://localhost:5173
+The API runs on http://127.0.0.1:4000 and the frontend on port 5173. If a port is taken, the app
+names the port and exits without touching your data.
 
-Open http://localhost:5173 in a browser. If port 4000 or 5173 is already in use, the app prints an error naming the port and exits with a non-zero code without touching the Store file. The API port can be overridden with the `PORT` environment variable.
+### Scripts
 
-Other scripts:
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | API and frontend together |
+| `npm run dev:api` / `npm run dev:web` | One of them |
+| `npm test` | All unit, property, API and component tests |
+| `npm run build` | Production build of the frontend into `dist/` |
+| `npm run smoke` | Starts the real API on a free port with a temporary data file and runs 65 HTTP checks |
 
-- `npm run dev:api` starts only the API.
-- `npm run dev:web` starts only the Frontend (Vite).
-- `npm test` runs the test suite once.
-- `npm run build` builds the Frontend.
+For a fixed smoke port: `PORT=4917 npm run smoke` (PowerShell: `$env:PORT=4917; npm run smoke`).
 
-## Store file location
+## Configuration
 
-All data (agents, tasks, handoffs, verdicts, progress notes, activity events and the Simulate setting) is saved in a single JSON file:
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `AGENTBUS_API_PORT` (or `PORT`) | `4000` | API port. The Vite proxy reads the same variable. |
+| `AGENTBUS_FRONTEND_PORT` | `5173` | Frontend port. |
+| `AGENTBUS_DATA_FILE` | `data/agentbus.json` | Where all data is stored. |
+| `AGENTBUS_AI_MODEL` | `opencode-go/beam-free` | Model for Run AI. |
+| `AGENTBUS_AI_AGENT` | `plan` | OpenCode agent (read-only). |
+| `AGENTBUS_AI_TIMEOUT_MS` | `120000` | Run AI time limit. |
+| `AGENTBUS_AI_MAX_RUNS` | `1` | Run AI calls allowed at the same time. |
+| `AGENTBUS_AI_OPENCODE_BIN` | `opencode` | OpenCode executable (inside WSL on Windows). |
+| `AGENTBUS_AI_WSL_BIN` | `wsl.exe` | WSL launcher on Windows. |
 
-```
-data/agentbus.json
-```
+## Data
 
-The path is relative to the project root. The file is created and seeded on first start (four demo agents, zero tasks). The `data/` folder is git-ignored. Set `AGENTBUS_DATA_FILE` to use a different file. If the file exists but cannot be read or is corrupted, the API reports that the Store could not be loaded and leaves the file untouched. To start fresh, use the Reset control in the app (with confirmation) or delete the file while the app is stopped.
+Everything (agents, tasks, handoffs, verdicts, notes, dependencies, recoveries, events, the Simulate
+setting) lives in one JSON file, `data/agentbus.json` by default, which is git-ignored and created
+on first start. Every change is written atomically. If the file cannot be read, the API reports it
+and leaves the file untouched. Older files are migrated once, with a backup next to them. To start
+over, use **Reset** in the app or delete the file while the app is stopped.
 
-## Real AI execution
+## Security model
 
-`Run AI` appears only on an assigned task in `In Progress`. It deliberately does not run
-automatically. The API starts the local OpenCode CLI with the `plan` agent, so the model can read
-the project but cannot edit files or run mutating commands. The response is written to the task's
-activity timeline and, when another agent is available, the task moves to `In Review`.
+The app has no login, so it is built to be reachable only by you:
 
-The default configuration uses the free `opencode-go/beam-free` model. Override it with:
+- The API listens on `127.0.0.1` only.
+- Requests whose `Host` is not `localhost`/`127.0.0.1`/`[::1]` are refused (DNS rebinding), and so
+  are requests with a foreign `Origin` or marked `Sec-Fetch-Site: cross-site`. That stops a web page
+  from resetting your data or starting an AI run.
+- Worktree paths must be local; network paths such as `\\server\share` are refused and never probed.
+- The app never runs Git commands and never creates or deletes worktrees.
 
-```text
-AGENTBUS_AI_MODEL
-AGENTBUS_AI_AGENT
-AGENTBUS_AI_TIMEOUT_MS
-AGENTBUS_AI_OPENCODE_BIN
-AGENTBUS_AI_WSL_BIN
-```
+## Real AI (Run AI)
 
-On Windows, OpenCode is launched through WSL without a shell. The default executable is
-`/home/achil/.local/bin/opencode`; set `AGENTBUS_AI_OPENCODE_BIN` when it lives elsewhere.
+`Run AI` appears on an assigned task that is In Progress. It never runs by itself.
+
+- The API starts OpenCode with the `plan` agent and passes the task as a single argument; no task
+  text is parsed by a shell. On Windows it goes through WSL with a fixed login-shell script, so an
+  `opencode` in `~/.local/bin` is found, and `timeout` bounds the Linux side.
+- One run per task, `AGENTBUS_AI_MAX_RUNS` in total. A second click gets a clear "already running"
+  message. The card shows elapsed seconds and a **Cancel** button, and the task's other actions are
+  locked while the model works. Cancelling, timing out or stopping the server ends the whole
+  process tree.
+- The answer (up to 900 characters) is posted as a progress note, the task enters the **Verifying**
+  phase, and it moves to In Review with an available reviewer other than the assignee. If no
+  reviewer is available it stays In Progress.
+- Read-only is enforced by OpenCode's `plan` agent and stated in the prompt. Check your OpenCode
+  configuration if you changed what that agent may do.
+
+Setup: install OpenCode (inside WSL on Windows) and sign in to a provider. If it is missing, the
+card shows "Real AI execution failed" and the API log shows the reason.
+
+## Demo script
+
+1. `npm run dev`, open http://localhost:5173, click **Load demo scenario**.
+2. Read the **Execution HUD**: current wave, ready, waiting, blocked and active counts.
+3. Open **Plan**: *Design the release banner* is ready to run in parallel with the active work;
+   *Update the client SDK* and *Write the migration guide* wait on *Draft the export API changes*;
+   *Publish v1.1 release notes* waits on both. Each wave lists its handoff and checkpoint.
+4. Open *Update the client SDK*: its handoff from Antigravity to Hermes carries a note and context.
+5. Open *Rotate staging credentials* (Blocked): read its recovery record (failure, attempt, safe
+   next step).
+6. On *Fix the flaky login test* (In Review, rejected once), choose **Approve**. It moves to Done.
+   Try dragging another In Review card straight to Done: it snaps back and opens the verdict dialog.
+7. Create a task with **New task**, add a dependency on an unfinished task from its detail view,
+   and see the card say what it waits on. Try to add the reverse dependency: the cycle is refused.
+8. Reassign a task with **Handoff**. An empty note is refused.
+9. Reject a task three times in a row: it shows **Needs Attention** and blocks verdicts until
+   **Clear**.
+10. Turn on **Simulate** and watch progress notes arrive in the Activity timeline. Filter it by
+    event type or agent, and click an event to open its task.
+11. Open **Team** and **Skills**. Skills are documentation only; nothing there runs anything.
+
+## How it was made: the Frankenstein parts
+
+This is a Kiroween 2026 entry in the Frankenstein category. Four agent-workflow projects
+contributed ideas (patterns only, no copied code or text):
+
+| Source | Idea taken | Where it lives |
+| --- | --- | --- |
+| coordinate-agents | Assignment, handoff with context, recovery, a per-task coordination timeline | `server/domain/handoffs.js`, `recovery.js`, `activity.js`; skills `coordinate-*` |
+| swarms | Dependency graph, cycle rejection, parallel waves with handoff and checkpoint | `server/domain/dependencies.js`, `plan.js`; `PlanView`; skills `swarm-planner`, `parallel-task` |
+| oh-my-codex | Plan and Team entry points, execution HUD, phase model, worktree metadata | `phase.js`, `worktree.js`, `git-status.js`; `ExecutionHud`, `TeamView` |
+| superpowers | Reusable playbooks mapped onto statuses, phases and the review gate | the five playbook skills; `SkillInventory` |
+
+## Built with Kiro
+
+- **Spec-driven.** `.kiro/specs/agentbus-mission-control/` holds the requirements (EARS style, with
+  concrete limits), the design, and the task list Kiro executed. `tasks.meta.json` records the
+  property-based test results per task.
+- **Steering.** `.kiro/steering/` gives agents the product rules (review gate, local only, explicit
+  AI), the tech conventions and the layout.
+- **Hooks.** `.kiro/hooks/test-domain-on-save.json` runs the domain tests whenever a rule file is
+  saved, and reminds the agent of the review gate before it finishes.
+- **Skills.** Twelve playbooks in `.kiro/skills/` describe how an agent should coordinate work
+  through this API. The project copies take precedence over globally installed skills with the same
+  names (for example, the project `using-git-worktrees` only records metadata and never creates a
+  worktree).
 
 ## Project structure
 
 ```
-index.html            Vite entry page
-vite.config.js        Vite config (port 5173, /api proxy to port 4000)
-vitest.config.js      Test config (node env for server, jsdom for src)
 server/
-  index.js            API bootstrap (bind port, load Store, start Simulator)
-  simulator.js        Simulated agent activity timer
-  domain/             Pure domain logic: validation, transitions, tasks,
-                      handoffs, review gate, activity queries, simulator rules
-  http/               Express router, error mapping, SSE live updates
-    routes/           agents, tasks, activity, system (simulator, reset)
-  store/              seed data and the atomic JSON file store
+  index.js            start: bind 127.0.0.1, load the store, start the simulator
+  ai-executor.js      Run AI (OpenCode, per-task lock, timeout, process-tree kill)
+  simulator.js        simulated progress for busy agents
+  domain/             pure rules: tasks, transitions, review, handoffs, dependencies, plan,
+                      phase, recovery, worktree, git-status, skills, activity, validate
+  http/               router, local-only guard, errors, SSE hub, routes/
+  store/              atomic JSON store, migration, seed, demo scenario
 src/
-  main.jsx, App.jsx   Frontend entry and three-pane layout
+  App.jsx             layout, dialogs, callbacks
   api/                API client
-  hooks/              Live data hook (fetch plus SSE)
-  components/         AgentRegistry, TaskBoard, TaskCard, TaskDetail,
-                      ActivityTimeline, Dialogs, SimulateToggle, Banner,
-                      ResetControl
-  styles/theme.css    Dark theme tokens
-tests/                Test files
-data/                 Created at runtime; holds agentbus.json
+  hooks/              live data (SSE), coordination data, AI runs
+  components/         board, cards, dialogs, detail, plan, team, skills, HUD
+  styles/             theme tokens and per-area CSS
+scripts/smoke.mjs     end-to-end HTTP check
+docs/                 review notes and screenshots
 ```
 
-## Demo script
+Tests sit next to the code they cover.
 
-1. Start the app with `npm run dev` and open http://localhost:5173. The Agent Registry lists Rumi (online), Hermes (online), Antigravity (busy) and Lin (offline), each with role, tags and a status badge. The board shows five empty columns.
-2. In the Agent Registry, change Lin's status to `online` using the status select. The badge updates immediately.
-3. Create a task: choose New Task, enter a title such as "Summarize release notes", add a description, pick a priority and optionally an assignee, then save. It appears in Queued and the timeline shows a `task_created` event.
-4. Assign the task to Antigravity (via the task's assignee control or the edit form). The card shows the assignee and the timeline records an `assigned` event.
-5. Hand off the task: re-assign it to Hermes. A handoff note (1 to 280 characters) is required. Try submitting an empty note to see the validation error, then enter a note and confirm. Open the task detail to see the handoff listed.
-6. Move the task to In Progress with the card's "Move to" menu (keyboard: Tab, then Enter or Space) or by dragging. Then move it to In Review. A reviewer prompt appears with Rumi preselected; confirm it.
-7. Approve: on the In Review card, choose Approve (optional comment). The task moves to Done and the card shows the Approved verdict. Note that dragging an In Review task straight to Done snaps back and opens the verdict dialog instead.
-8. Reject: create a second task, assign it, move it to In Progress then In Review, and choose Reject. A comment is required. The task returns to In Progress. After three rejections in a row the task shows a Needs Attention badge and blocks further verdicts until you use Clear.
-9. Click an activity event in the Activity Timeline to open the task detail with its full history (assignments, handoffs, status changes, verdicts, notes). Filter the timeline by event type and by agent, and post a progress note from the detail view.
-10. Turn on the Simulate toggle. A pulsing "SIMULATING" indicator appears, and every 3 to 8 seconds a busy agent with an In Progress task posts a progress note, occasionally moving the task to In Review. Watch the board and timeline update live, then turn Simulate off to stop it. The toggle state is saved and restored after a restart.
+## Troubleshooting
+
+- **"API port 4000 is already in use"**: stop the other process or set `AGENTBUS_API_PORT`.
+- **`npm install` warns about the engine**: upgrade Node to a version in the range above.
+- **"Store could not be loaded"**: the data file is damaged. It was not changed; fix or move it
+  away, then restart.
+- **Run AI fails**: check the API console for `[ai] run failed:` and the reason. On Windows, run
+  `wsl.exe -e sh -lc "opencode --version"` to confirm OpenCode is installed in WSL.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: Run the Tasks of an Execution_Plan wave by wave, check each Wave_Checkpoint before the next wave, and stop at the first failure.
+description: Run the Tasks of an Execution_Plan wave by wave, check each Wave_Checkpoint before the next wave, and stop at the first failure. Use when a whole multi-wave plan should be carried out in order.
 kind: playbook
 statuses: Queued, In Progress, Blocked, In Review, Done
 phases: Planned, Executing, Verifying, Recovering, Reviewing, Completed

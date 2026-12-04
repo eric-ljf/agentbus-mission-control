@@ -1,6 +1,6 @@
 ---
 name: coordinate-review
-description: Give an Approved or Rejected verdict on a task In Review, as a reviewer other than the assignee, with the required comment.
+description: Give an Approved or Rejected verdict on a task In Review, as a reviewer other than the assignee, with the required comment. Use when a task is In Review and needs an approve or reject decision.
 kind: coordinate
 statuses: In Review, In Progress, Done
 phases: Reviewing, Executing, Completed
