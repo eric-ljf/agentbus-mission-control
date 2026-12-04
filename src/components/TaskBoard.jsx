@@ -51,6 +51,9 @@ export default function TaskBoard({
   onReject,
   onClearAttention,
   onRunAi,
+  aiRuns,
+  onCancelAi,
+  onDismissAi,
   onRetry,
   requestReviewer,
   requestVerdict,
@@ -59,6 +62,9 @@ export default function TaskBoard({
   const [optimistic, setOptimistic] = useState({});
   const [toast, setToast] = useState(null);
   const toastTimer = useRef(null);
+  // A moved card re-mounts in its new column and focus falls to <body>. Remember the card so
+  // keyboard users land back on it instead of the top of the page.
+  const focusAfterMove = useRef(null);
 
   const showError = useCallback((message) => {
     setToast(message);
@@ -84,6 +90,21 @@ export default function TaskBoard({
     });
   }, [tasks]);
 
+  useEffect(() => {
+    const id = focusAfterMove.current;
+    if (!id) return;
+    const active = document.activeElement;
+    if (active && active !== document.body) {
+      focusAfterMove.current = null; // the user already moved focus elsewhere
+      return;
+    }
+    const title = document.querySelector(`[data-testid="task-card-${id}"] .task-title`);
+    if (title) {
+      focusAfterMove.current = null;
+      title.focus();
+    }
+  });
+
   const clearOptimistic = (id) =>
     setOptimistic((prev) => {
       if (!(id in prev)) return prev;
@@ -106,11 +127,13 @@ export default function TaskBoard({
         if (reviewerId === null || reviewerId === undefined) return; // 4.6: cancel
       }
       setOptimistic((prev) => ({ ...prev, [task.id]: to }));
+      focusAfterMove.current = task.id;
       try {
         await onMove(task.id, to, reviewerId);
         // Safety net in case no live update arrives.
         setTimeout(() => clearOptimistic(task.id), 2000);
       } catch (err) {
+        focusAfterMove.current = null;
         clearOptimistic(task.id); // rollback immediately (< 500 ms)
         showError(moveErrorMessage(err));
       }
@@ -125,13 +148,17 @@ export default function TaskBoard({
     if (task) requestMove(task, over.id);
   };
 
-  const handleClear = async (task) => {
-    try {
-      await onClearAttention(task.id);
-    } catch (err) {
-      showError(`Clear failed: ${err?.message || 'Unknown error'}`);
-    }
-  };
+  // Stable identity so memoised cards skip re-rendering when nothing about them changed.
+  const handleClear = useCallback(
+    async (task) => {
+      try {
+        await onClearAttention(task.id);
+      } catch (err) {
+        showError(`Clear failed: ${err?.message || 'Unknown error'}`);
+      }
+    },
+    [onClearAttention, showError],
+  );
 
   const displayed = tasks.map((t) =>
     optimistic[t.id] ? { ...t, status: optimistic[t.id] } : t,
@@ -177,6 +204,9 @@ export default function TaskBoard({
                   onReject={onReject}
                   onClearAttention={handleClear}
                   onRunAi={onRunAi}
+                  aiRun={aiRuns?.[task.id]}
+                  onCancelAi={onCancelAi}
+                  onDismissAi={onDismissAi}
                 />
               ))}
             </Column>

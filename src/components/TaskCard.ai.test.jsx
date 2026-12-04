@@ -74,9 +74,45 @@ describe('TaskCard real AI action', () => {
     expect(screen.queryByRole('button', { name: 'Run AI' })).toBeNull();
   });
 
-  it('shows an API error on the card', async () => {
-    renderCard({ onRunAi: async () => Promise.reject(new Error('Real AI execution failed')) });
-    fireEvent.click(screen.getByRole('button', { name: 'Run AI' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Real AI execution failed');
+  it('shows a failed run with a Dismiss button', () => {
+    const onDismissAi = vi.fn();
+    renderCard({
+      onRunAi: vi.fn(),
+      aiRun: { status: 'failed', error: 'Real AI execution failed' },
+      onDismissAi,
+    });
+    expect(screen.getByRole('alert').textContent).toContain('Real AI execution failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
+    expect(onDismissAi).toHaveBeenCalledWith('task-ai');
+  });
+
+  it('shows elapsed time and Cancel while running, and locks conflicting actions', () => {
+    const onCancelAi = vi.fn();
+    renderCard({
+      onRunAi: vi.fn(),
+      aiRun: { status: 'running', startedAt: Date.now() - 12_000 },
+      onCancelAi,
+    });
+    expect(screen.getByText(/AI running… 1[2-3]s/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Run AI' })).toBeNull();
+    for (const name of ['Move to', 'Edit', 'Handoff', 'Delete']) {
+      expect(screen.getByRole('button', { name }).disabled).toBe(true);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCancelAi).toHaveBeenCalledWith('task-ai');
+  });
+
+  it('keeps showing a running run after the task left In Progress', () => {
+    renderCard({
+      task: { ...task, status: 'In Review' },
+      onRunAi: vi.fn(),
+      aiRun: { status: 'running', startedAt: Date.now() },
+    });
+    expect(screen.getByText(/AI running/)).toBeTruthy();
+  });
+
+  it('renders an invalid creation date as text instead of crashing', () => {
+    renderCard({ task: { ...task, createdAt: 'not a date' }, onRunAi: vi.fn() });
+    expect(screen.getByText('not a date')).toBeTruthy();
   });
 });

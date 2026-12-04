@@ -25,7 +25,7 @@
 .side-panel-bar { display: flex; justify-content: flex-end; }
 
 .banner {
-  background: #4a1d24; color: #ffd9de; border-bottom: 1px solid var(--danger);
+  background: var(--danger-bg); color: var(--danger-text); border-bottom: 1px solid var(--danger);
   padding: 0.5rem 1rem; font-weight: 600;
 }
 
@@ -47,6 +47,11 @@
   }
   .pane-side { max-height: calc(100vh - 6rem); overflow-y: auto; }
   .pane-board { overflow-x: auto; }
+}
+
+/* Wide screens: give the detail and Plan views room for their sections. */
+@media (min-width: 1600px) {
+  .app-panes { grid-template-columns: 210px minmax(0, 1fr) 400px; }
 }
 
 .pane-side { display: flex; flex-direction: column; gap: 1rem; }

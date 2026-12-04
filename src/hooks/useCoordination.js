@@ -36,6 +36,7 @@ export function useCoordination({ signal, retryMs = RETRY_MS, enabled = true } =
   const [gitStatus, setGitStatus] = useState(null);
   const [skills, setSkills] = useState(null);
   const [skillsLoaded, setSkillsLoaded] = useState(false);
+  const [skillsError, setSkillsError] = useState(null);
   // Last attempt failed for a reason other than a cycle, per live kind.
   const [lost, setLost] = useState({ plan: false, gitStatus: false });
 
@@ -75,6 +76,7 @@ export function useCoordination({ signal, retryMs = RETRY_MS, enabled = true } =
           setPlanError(err);
           setCycle(null);
         }
+        if (kind === 'skills') setSkillsError(err);
         if (kind !== 'skills') markLost(kind, true);
         if (timer.current === null && alive.current) {
           timer.current = setTimeout(() => {
@@ -99,6 +101,7 @@ export function useCoordination({ signal, retryMs = RETRY_MS, enabled = true } =
       } else {
         setSkills(value);
         setSkillsLoaded(true);
+        setSkillsError(null);
       }
     },
     [retryMs, markLost],
@@ -137,6 +140,7 @@ export function useCoordination({ signal, retryMs = RETRY_MS, enabled = true } =
     gitStatus,
     skills,
     skillsLoaded,
+    skillsError,
     cycle,
     refetch,
     connectionLost: lost.plan || lost.gitStatus,

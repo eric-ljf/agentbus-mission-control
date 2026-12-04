@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
+import { useElapsedSeconds } from '../hooks/useAiRuns.js';
 import { cardViewModel } from '../lib/selectors.js';
 import { TASK_STATUSES } from '../../server/domain/validate.js';
 import '../styles/board.css';
@@ -13,7 +14,7 @@ export function truncateDescription(text, limit = DESCRIPTION_LIMIT) {
   return { text: s.slice(0, limit).trimEnd(), truncated: true };
 }
 
-function MoveMenu({ task, onSelect }) {
+function MoveMenu({ task, onSelect, disabled = false }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
@@ -39,6 +40,7 @@ function MoveMenu({ task, onSelect }) {
         className="btn"
         aria-haspopup="true"
         aria-expanded={open}
+        disabled={disabled}
         onClick={() => setOpen((o) => !o)}
       >
         Move to
@@ -86,7 +88,53 @@ export function dependencyLineModel(task, dependencyInfo) {
   };
 }
 
-export default function TaskCard({
+/** Card time label; an invalid date shows as text instead of throwing during render. */
+function CreatedAt({ value }) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return <span>{String(value ?? '')}</span>;
+  return <time dateTime={d.toISOString()}>{d.toLocaleString()}</time>;
+}
+
+/** Run AI control. `aiRun` comes from useAiRuns: running (with startedAt), failed, or absent. */
+function AiRunControl({ task, aiRun, onRunAi, onCancelAi, onDismissAi }) {
+  const running = aiRun?.status === 'running';
+  const seconds = useElapsedSeconds(running ? aiRun.startedAt : null);
+  return (
+    <div className="ai-run-control">
+      {running ? (
+        <>
+          <span className="ai-running" role="status">{`AI running… ${seconds}s`}</span>
+          {onCancelAi && (
+            <button type="button" className="btn" onClick={() => onCancelAi(task.id)}>
+              Cancel
+            </button>
+          )}
+        </>
+      ) : (
+        <button
+          type="button"
+          className="btn"
+          title="Runs the local OpenCode plan agent in read-only mode"
+          onClick={() => onRunAi(task.id)}
+        >
+          Run AI
+        </button>
+      )}
+      {aiRun?.status === 'failed' && (
+        <span className="error-text" role="alert">
+          {aiRun.error}
+          {onDismissAi && (
+            <button type="button" className="btn" onClick={() => onDismissAi(task.id)}>
+              Dismiss
+            </button>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function TaskCard({
   task,
   agents,
   dependencyInfo,
@@ -99,12 +147,17 @@ export default function TaskCard({
   onReject,
   onClearAttention,
   onRunAi,
+  aiRun,
+  onCancelAi,
+  onDismissAi,
 }) {
-  const [aiBusy, setAiBusy] = useState(false);
-  const [aiError, setAiError] = useState(null);
+  // While the model works on this task, actions that would change it are locked: the run would
+  // otherwise end in an ai_task_changed conflict after a full model call.
+  const aiRunning = aiRun?.status === 'running';
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: task.id,
     data: { status: task.status },
+    disabled: aiRunning,
   });
   const verdicts = task.latestVerdict ? [{ ...task.latestVerdict, taskId: task.id }] : [];
   const vm = cardViewModel(task, agents, verdicts);
@@ -114,19 +167,8 @@ export default function TaskCard({
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` }
     : undefined;
   const lv = vm.latestVerdict;
-  const canRunAi = task.status === 'In Progress' && Boolean(task.assigneeId) && Boolean(onRunAi);
-
-  const runAi = async () => {
-    setAiBusy(true);
-    setAiError(null);
-    try {
-      await onRunAi(task.id);
-    } catch (err) {
-      setAiError(err?.message || 'Real AI execution failed');
-    } finally {
-      setAiBusy(false);
-    }
-  };
+  const canRunAi =
+    Boolean(onRunAi) && (aiRunning || (task.status === 'In Progress' && Boolean(task.assigneeId)));
 
   return (
     <article
@@ -194,9 +236,7 @@ export default function TaskCard({
         <span className={`badge priority-${vm.priority}`}>{vm.priority}</span>
       </div>
       <div className="task-meta muted">
-        <time dateTime={new Date(vm.createdAt).toISOString()}>
-          {new Date(vm.createdAt).toLocaleString()}
-        </time>
+        <CreatedAt value={vm.createdAt} />
       </div>
 
       {lv && (
@@ -226,37 +266,30 @@ export default function TaskCard({
         </div>
       )}
 
-      {canRunAi && (
-        <div className="ai-run-control">
-          <button
-            type="button"
-            className="btn"
-            disabled={aiBusy}
-            title="Runs the local OpenCode plan agent in read-only mode"
-            onClick={runAi}
-          >
-            {aiBusy ? 'AI running...' : 'Run AI'}
-          </button>
-          {aiError && (
-            <span className="error-text" role="alert">
-              {aiError}
-            </span>
-          )}
-        </div>
+      {(canRunAi || aiRun?.status === 'failed') && onRunAi && (
+        <AiRunControl
+          task={task}
+          aiRun={aiRun}
+          onRunAi={onRunAi}
+          onCancelAi={onCancelAi}
+          onDismissAi={onDismissAi}
+        />
       )}
 
       <div className="task-actions">
-        <MoveMenu task={task} onSelect={onMoveRequest} />
-        <button type="button" className="btn" onClick={() => onEdit(task)}>
+        <MoveMenu task={task} onSelect={onMoveRequest} disabled={aiRunning} />
+        <button type="button" className="btn" disabled={aiRunning} onClick={() => onEdit(task)}>
           Edit
         </button>
-        <button type="button" className="btn" onClick={() => onHandoff(task)}>
+        <button type="button" className="btn" disabled={aiRunning} onClick={() => onHandoff(task)}>
           Handoff
         </button>
-        <button type="button" className="btn" onClick={() => onDelete(task)}>
+        <button type="button" className="btn" disabled={aiRunning} onClick={() => onDelete(task)}>
           Delete
         </button>
       </div>
     </article>
   );
 }
+
+export default memo(TaskCard);

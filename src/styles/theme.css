@@ -10,6 +10,15 @@
   --bg-surface: #151922;
   --bg-raised: #1d2230;
   --border: #323a4d;
+  /* Boundary of interactive controls: >= 3:1 against page, surface and raised backgrounds (WCAG 1.4.11). */
+  --border-strong: #6b7794;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --radius: 4px;
+  --radius-lg: 6px;
 
   --text: #e6e8ee;
   --text-muted: #a9b0c0;
@@ -18,6 +27,8 @@
   --focus-ring-width: 2px;
 
   --danger: #ff8a8a;
+  --danger-bg: #4a1d24;
+  --danger-text: #ffd9de;
   --accent: #7cc4ff;
 
   /* Priority colors (always shown with a text label). */
@@ -95,3 +106,22 @@ textarea:focus-visible,
 .priority-Medium { color: var(--priority-medium); }
 .priority-High { color: var(--priority-high); }
 .priority-Critical { color: var(--priority-critical); }
+
+/*
+ * Controls get the stronger boundary. :where() adds no specificity, so with :not(.class) this rule
+ * has one class worth: it ties with component rules such as .btn and wins because theme.css loads
+ * last (main.jsx imports it after App), while hover and pressed rules (two classes or more) still win.
+ */
+:where(button, select, textarea, input:not([type='radio']):not([type='checkbox'])):not(.no-border-strong) {
+  border-color: var(--border-strong);
+}
+
+.error-boundary {
+  max-width: 40rem;
+  margin: 3rem auto;
+  padding: var(--space-4);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+.error-boundary-actions { display: flex; gap: var(--space-2); }

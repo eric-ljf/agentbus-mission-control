@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.js';
 import { authorName } from '../lib/selectors.js';
+import { TIMELINE_TYPES } from '../../server/domain/activity.js';
 import '../styles/timeline.css';
 
-export const EVENT_TYPES = [
-  'task_created',
-  'task_updated',
-  'task_deleted',
-  'status_changed',
-  'assigned',
-  'handoff',
-  'verdict',
-  'progress_note',
-];
+// Every Activity_Event type the API records, including the coordination types.
+export const EVENT_TYPES = TIMELINE_TYPES;
+
+/**
+ * New first page merged over the list already shown: items newer than the oldest item of the
+ * new page replace the top, and the older pages the user loaded with "Load more" stay.
+ */
+export function mergeTopPage(prev, page) {
+  if (page.length === 0) return prev;
+  const oldestSeq = Math.min(...page.map((i) => i.seq));
+  const ids = new Set(page.map((i) => i.id ?? i.seq));
+  return [...page, ...prev.filter((i) => i.seq < oldestSeq && !ids.has(i.id ?? i.seq))];
+}
 
 const formatTime = (at) => {
   const d = new Date(at);
@@ -32,9 +36,12 @@ export default function ActivityTimeline({ agents = [], activityVersion, onOpenT
   // The request that last failed, so Retry repeats it (first page or a "Load more" page).
   const failedBefore = useRef(null);
   const requestId = useRef(0);
+  // True once "Load more" added an older page; live refreshes then merge instead of replacing.
+  const extraPages = useRef(false);
+  const lastLoad = useRef(null);
 
   const load = useCallback(
-    async (before) => {
+    async (before, { merge = false } = {}) => {
       const id = ++requestId.current;
       setLoading(true);
       setError(null);
@@ -45,9 +52,20 @@ export default function ActivityTimeline({ agents = [], activityVersion, onOpenT
           before: before ?? undefined,
         });
         if (id !== requestId.current) return;
-        setItems((prev) => (before == null ? page.items : [...prev, ...page.items]));
-        setHasMore(Boolean(page.hasMore));
-        setNextBefore(page.nextBefore ?? null);
+        if (before != null) {
+          extraPages.current = true;
+          setItems((prev) => [...prev, ...page.items]);
+          setHasMore(Boolean(page.hasMore));
+          setNextBefore(page.nextBefore ?? null);
+        } else if (merge) {
+          // Keep the older pages' paging cursor; only the top of the list changes.
+          setItems((prev) => mergeTopPage(prev, page.items));
+        } else {
+          extraPages.current = false;
+          setItems(page.items);
+          setHasMore(Boolean(page.hasMore));
+          setNextBefore(page.nextBefore ?? null);
+        }
         setLoaded(true);
         failedBefore.current = null;
       } catch (e) {
@@ -61,10 +79,13 @@ export default function ActivityTimeline({ agents = [], activityVersion, onOpenT
     [type, agentId],
   );
 
-  // Refetch from the top on mount, filter change, or activityVersion change.
+  // Refetch from the top on mount, filter change, or activityVersion change. A live change with
+  // older pages loaded merges new events at the top, so the pages the user loaded are kept.
   useEffect(() => {
-    setUnavailable(false);
-    load(null);
+    const filterChanged = lastLoad.current !== load;
+    lastLoad.current = load;
+    if (filterChanged) setUnavailable(false);
+    load(null, { merge: !filterChanged && extraPages.current });
     return () => {
       requestId.current++;
     };

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api/client.js';
 import { useLiveData } from './hooks/useLiveData.js';
 import { useCoordination } from './hooks/useCoordination.js';
+import { useAiRuns } from './hooks/useAiRuns.js';
 import AgentRegistry from './components/AgentRegistry.jsx';
 import TaskBoard from './components/TaskBoard.jsx';
 import ActivityTimeline from './components/ActivityTimeline.jsx';
@@ -49,6 +50,7 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
   const reviewerResolver = useRef(null);
+  const sidePaneRef = useRef(null);
 
   const closeDialog = useCallback(() => setDialog(null), []);
   const afterMutation = useCallback(
@@ -62,15 +64,41 @@ export default function App() {
   // Resolve a pending reviewer prompt with null if the app unmounts.
   useEffect(() => () => reviewerResolver.current?.(null), []);
 
+  // Below 1280 px the panes stack, so a newly opened detail or view can be far below the board.
+  // Bring it into view and move focus to its first heading so the click visibly does something.
+  const focusSidePane = useCallback(() => {
+    requestAnimationFrame(() => {
+      const pane = sidePaneRef.current;
+      const target = pane?.querySelector('h2, h3');
+      if (!target) return;
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+      // Side by side (>= 1280 px) the pane scrolls on its own: show its top, keep the page still.
+      const sideBySide = window.matchMedia?.('(min-width: 1280px)').matches;
+      if (sideBySide) pane.scrollTop = 0;
+      else target.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    });
+  }, []);
+
   /* ------------------------------------------------------------- view switching */
 
   // Opens a task's detail in the side pane, which also closes an open Plan, Team or Skills view.
-  const openTask = useCallback((id) => {
-    setSelectedId(id);
-    setView('board');
-  }, []);
+  const openTask = useCallback(
+    (id) => {
+      setSelectedId(id);
+      setView('board');
+      focusSidePane();
+    },
+    [focusSidePane],
+  );
 
-  const toggleView = useCallback((key) => setView((v) => (v === key ? 'board' : key)), []);
+  const toggleView = useCallback(
+    (key) => {
+      setView((v) => (v === key ? 'board' : key));
+      focusSidePane();
+    },
+    [focusSidePane],
+  );
   const closeView = useCallback(() => setView('board'), []);
 
   /* --------------------------------------------------------- coordination data */
@@ -164,13 +192,7 @@ export default function App() {
     [refetch],
   );
 
-  const onRunAi = useCallback(
-    async (id) => {
-      await api.runTaskAi(id);
-      await afterMutation();
-    },
-    [afterMutation],
-  );
+  const ai = useAiRuns({ onDone: () => afterMutation() });
 
   const onReset = useCallback(async () => {
     await api.reset();
@@ -234,6 +256,13 @@ export default function App() {
               if (selectedId === task.id) setSelectedId(null);
               closeDialog();
               await afterMutation();
+              // The card and the button that opened the dialog are gone: focus its column heading.
+              setTimeout(() => {
+                const heading = document.getElementById(`col-${task.status.replace(/\s/g, '-')}`);
+                if (!heading) return;
+                heading.setAttribute('tabindex', '-1');
+                heading.focus();
+              }, 0);
             }}
           />
         );
@@ -314,7 +343,13 @@ export default function App() {
     } else if (view === 'team') {
       body = <TeamView state={teamState} />;
     } else {
-      body = <SkillInventory inventory={coord.skills} loading={!coord.skillsLoaded} />;
+      body = (
+        <SkillInventory
+          inventory={coord.skills}
+          loading={!coord.skillsLoaded && !coord.skillsError}
+          error={coord.skillsLoaded ? null : coord.skillsError}
+        />
+      );
     }
     return (
       <section className="side-panel" aria-label={VIEW_LABELS[view]}>
@@ -392,12 +427,15 @@ export default function App() {
             onApprove={onApprove}
             onReject={onReject}
             onClearAttention={onClearAttention}
-            onRunAi={onRunAi}
+            onRunAi={ai.start}
+            aiRuns={ai.runs}
+            onCancelAi={ai.cancel}
+            onDismissAi={ai.dismiss}
             requestReviewer={requestReviewer}
             requestVerdict={(task) => requestVerdict(task, undefined)}
           />
         </div>
-        <div className="pane pane-side">
+        <div className="pane pane-side" ref={sidePaneRef}>
           {renderSidePanel()}
           <ActivityTimeline agents={agents} activityVersion={activityVersion} onOpenTask={openTask} />
         </div>

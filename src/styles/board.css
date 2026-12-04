@@ -53,6 +53,8 @@
 .task-title {
   background: none; border: 0; color: var(--text); font: inherit; font-weight: 600;
   text-align: left; cursor: pointer; padding: 0; overflow-wrap: anywhere;
+  /* Narrow columns at 1280 px: hyphenate long words (lang="en") instead of a bare mid-word break. */
+  hyphens: auto;
 }
 .task-title:hover { text-decoration: underline; }
 .task-desc { margin: 0; color: var(--text-muted); font-size: 0.9rem; overflow-wrap: anywhere; }
@@ -82,7 +84,10 @@
   background: var(--bg-surface); color: var(--text); border: 1px solid var(--border);
   border-radius: 4px; padding: 0.25rem 0.6rem; font: inherit; font-size: 0.85rem; cursor: pointer;
 }
-.btn:hover { border-color: var(--accent); }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ai-run-control { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.ai-running { color: var(--status-busy); font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .move-menu { position: relative; }
 .move-menu-list {

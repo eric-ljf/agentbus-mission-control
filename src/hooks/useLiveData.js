@@ -17,6 +17,9 @@ export function useLiveData({ eventSourceImpl, retryMs = RETRY_MS } = {}) {
   const [connectionLost, setConnectionLost] = useState(false);
   const [activityVersion, setActivityVersion] = useState(0);
   const alive = useRef(true);
+  // Newest request number per resource. An older response that arrives late is dropped, so a
+  // card cannot jump back to a column it already left.
+  const seqs = useRef({ agents: 0, tasks: 0, simulator: 0 });
 
   const fetchers = {
     agents: async () => ({ agents: await api.listAgents() }),
@@ -25,10 +28,12 @@ export function useLiveData({ eventSourceImpl, retryMs = RETRY_MS } = {}) {
   };
 
   const refetch = useCallback(async (kinds = ['agents', 'tasks', 'simulator']) => {
+    const tickets = kinds.map((k) => (seqs.current[k] += 1));
     try {
       const parts = await Promise.all(kinds.map((k) => fetchers[k]()));
       if (!alive.current) return true;
-      setData((prev) => Object.assign({}, prev, ...parts));
+      const fresh = parts.filter((_, i) => tickets[i] === seqs.current[kinds[i]]);
+      if (fresh.length > 0) setData((prev) => Object.assign({}, prev, ...fresh));
       setLoaded(true);
       setLoadError(null);
       setConnectionLost(false);

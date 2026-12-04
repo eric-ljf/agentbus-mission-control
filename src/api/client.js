@@ -27,7 +27,7 @@ export function parseError(status, body) {
   return { code: 'internal', field: null, reason: null, cycle: null, message: `Request failed (${status})` };
 }
 
-export async function request(method, path, body, { fetchImpl } = {}) {
+export async function request(method, path, body, { fetchImpl, signal } = {}) {
   const f = fetchImpl ?? globalThis.fetch;
   let res;
   try {
@@ -35,8 +35,10 @@ export async function request(method, path, body, { fetchImpl } = {}) {
       method,
       headers: body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal,
     });
   } catch {
+    if (signal?.aborted) throw new ApiError({ code: 'aborted', message: 'Request was cancelled' });
     throw new ApiError({ code: 'network', message: 'Could not reach the API' });
   }
   let data = null;
@@ -66,20 +68,21 @@ const enc = (segment) => encodeURIComponent(String(segment));
 
 export const api = {
   listAgents: () => request('GET', '/api/agents'),
-  setAgentStatus: (id, status) => request('PATCH', `/api/agents/${id}`, { status }),
+  setAgentStatus: (id, status) => request('PATCH', `/api/agents/${enc(id)}`, { status }),
   listTasks: () => request('GET', '/api/tasks'),
-  getTask: (id) => request('GET', `/api/tasks/${id}`),
+  getTask: (id) => request('GET', `/api/tasks/${enc(id)}`),
   createTask: (input) => request('POST', '/api/tasks', input),
-  updateTask: (id, patch) => request('PATCH', `/api/tasks/${id}`, patch),
-  deleteTask: (id) => request('DELETE', `/api/tasks/${id}`),
+  updateTask: (id, patch) => request('PATCH', `/api/tasks/${enc(id)}`, patch),
+  deleteTask: (id) => request('DELETE', `/api/tasks/${enc(id)}`),
   changeStatus: (id, status, reviewerId) =>
-    request('POST', `/api/tasks/${id}/status`, { status, reviewerId }),
+    request('POST', `/api/tasks/${enc(id)}/status`, { status, reviewerId }),
   setAssignee: (id, agentId, note) =>
-    request('POST', `/api/tasks/${id}/assignee`, { agentId, note }),
-  submitVerdict: (id, input) => request('POST', `/api/tasks/${id}/verdict`, input),
-  clearAttention: (id) => request('POST', `/api/tasks/${id}/attention/clear`, {}),
-  addNote: (id, text) => request('POST', `/api/tasks/${id}/notes`, { text }),
-  runTaskAi: (id) => request('POST', `/api/tasks/${enc(id)}/ai-run`, {}),
+    request('POST', `/api/tasks/${enc(id)}/assignee`, { agentId, note }),
+  submitVerdict: (id, input) => request('POST', `/api/tasks/${enc(id)}/verdict`, input),
+  clearAttention: (id) => request('POST', `/api/tasks/${enc(id)}/attention/clear`, {}),
+  addNote: (id, text) => request('POST', `/api/tasks/${enc(id)}/notes`, { text }),
+  // Cancelling `signal` drops the connection; the API then stops the model run.
+  runTaskAi: (id, { signal } = {}) => request('POST', `/api/tasks/${enc(id)}/ai-run`, {}, { signal }),
   getAiStatus: () => request('GET', '/api/ai'),
   listActivity: (params = {}) => request('GET', `/api/activity${qs(params)}`),
   getSimulator: () => request('GET', '/api/simulator'),

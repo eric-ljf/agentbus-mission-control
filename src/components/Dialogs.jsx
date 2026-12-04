@@ -8,7 +8,8 @@ const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Modal shell: role=dialog, aria-modal, labelled, focus trap, Escape cancels, focus restored. */
-function Modal({ title, onCancel, children, describedBy }) {
+/** Shared modal: labelled dialog, focus on open, Tab trap, Escape to cancel, focus returned on close. */
+export function Modal({ title, onCancel, children, describedBy }) {
   const titleId = useId();
   const ref = useRef(null);
   const cancelRef = useRef(onCancel);
