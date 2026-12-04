@@ -1,0 +1,105 @@
+.task-board { position: relative; }
+
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(160px, 1fr));
+  gap: 0.5rem;
+  overflow-x: auto;
+}
+/* Three-pane layout: the board pane is about 700px wide, so columns shrink to fit. */
+@media (min-width: 1280px) {
+  .board-columns { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.board-column { min-width: 0; }
+
+.board-column {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 12rem;
+  display: flex;
+  flex-direction: column;
+}
+.board-column.over { border-color: var(--accent); }
+
+.column-header {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  font-size: 0.95rem;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+}
+.column-count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.column-body { padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+
+.task-card {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.task-card.dragging { opacity: 0.85; position: relative; z-index: 10; }
+.task-card-head { display: flex; gap: 0.35rem; align-items: flex-start; }
+.drag-handle {
+  background: none; border: 0; color: var(--text-muted); cursor: grab; padding: 0 0.25rem;
+  touch-action: none;
+}
+.task-title {
+  background: none; border: 0; color: var(--text); font: inherit; font-weight: 600;
+  text-align: left; cursor: pointer; padding: 0; overflow-wrap: anywhere;
+}
+.task-title:hover { text-decoration: underline; }
+.task-desc { margin: 0; color: var(--text-muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.task-meta {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.5rem;
+  font-size: 0.85rem; min-width: 0; overflow-wrap: anywhere;
+}
+.task-card, .column-body { min-width: 0; }
+.task-card { overflow-wrap: anywhere; }
+.verdict { margin: 0; font-size: 0.85rem; overflow-wrap: anywhere; }
+.verdict-Approved { color: var(--status-online); }
+.verdict-Rejected { color: var(--danger); }
+
+/* Dependency line: text carries the state; colors only reinforce it. */
+.dependency-line { margin: 0; font-size: 0.85rem; color: var(--text); overflow-wrap: anywhere; }
+.dep-label { font-weight: 600; }
+.dep-waits { color: var(--status-busy); }
+.dep-ready { color: var(--status-online); }
+
+.attention { display: flex; gap: 0.5rem; align-items: center; }
+.attention-badge { color: var(--danger); }
+.review-controls, .task-actions, .ai-run-control {
+  display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center;
+}
+
+.btn {
+  background: var(--bg-surface); color: var(--text); border: 1px solid var(--border);
+  border-radius: 4px; padding: 0.25rem 0.6rem; font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.btn:hover { border-color: var(--accent); }
+
+.move-menu { position: relative; }
+.move-menu-list {
+  margin: 0.2rem 0 0; padding: 0.25rem;
+  list-style: none; background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 6px; min-width: 10rem; display: flex; flex-direction: column; gap: 0.2rem;
+}
+.menu-item { width: 100%; text-align: left; }
+.menu-item[aria-current='true'] { border-color: var(--accent); font-weight: 700; }
+
+.toast, .board-error {
+  display: flex; gap: 0.75rem; align-items: center; justify-content: space-between;
+  background: var(--bg-surface); border: 1px solid var(--danger); border-radius: 6px;
+  padding: 0.5rem 0.75rem; margin-bottom: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

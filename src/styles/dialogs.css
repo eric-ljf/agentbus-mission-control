@@ -1,0 +1,123 @@
+.dlg-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.dlg {
+  width: min(32rem, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: var(--bg-surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.dlg h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+
+.dlg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.9rem;
+}
+
+.dlg-field label,
+.dlg-field .dlg-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.dlg input[type='text'],
+.dlg select,
+.dlg textarea {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  width: 100%;
+}
+
+.dlg textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.dlg [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.dlg-error {
+  color: var(--danger);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.dlg-form-error {
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  padding: 0.5rem 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.dlg-counter {
+  align-self: flex-end;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.dlg-counter.over {
+  color: var(--danger);
+}
+
+.dlg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.dlg-btn {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.45rem 0.9rem;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dlg-btn.primary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.dlg-btn.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.dlg-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dlg-radio-group {
+  display: flex;
+  gap: 1rem;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
