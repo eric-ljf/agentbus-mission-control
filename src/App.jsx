@@ -194,6 +194,20 @@ export default function App() {
 
   const ai = useAiRuns({ onDone: () => afterMutation() });
 
+  const [demoState, setDemoState] = useState({ busy: false, error: null });
+  const onLoadDemo = useCallback(async () => {
+    setDemoState({ busy: true, error: null });
+    try {
+      await api.loadDemo();
+      setSelectedId(null);
+      setRefreshKey((k) => k + 1);
+      await refetch();
+      setDemoState({ busy: false, error: null });
+    } catch (err) {
+      setDemoState({ busy: false, error: err?.message || 'Could not load the demo' });
+    }
+  }, [refetch]);
+
   const onReset = useCallback(async () => {
     await api.reset();
     setSelectedId(null);
@@ -396,6 +410,23 @@ export default function App() {
           <button type="button" className="btn" onClick={() => setToast(null)}>
             Dismiss
           </button>
+        </div>
+      )}
+
+      {loaded && tasks.length === 0 && (
+        <div className="app-empty" role="region" aria-label="Getting started">
+          <p>
+            No tasks yet. Create one with <strong>New task</strong>, or load a demo release with
+            dependencies across three waves, a task in review and a blocked task.
+          </p>
+          <button type="button" className="btn" disabled={demoState.busy} onClick={onLoadDemo}>
+            {demoState.busy ? 'Loading…' : 'Load demo scenario'}
+          </button>
+          {demoState.error && (
+            <span className="error-text" role="alert">
+              {demoState.error}
+            </span>
+          )}
         </div>
       )}
 

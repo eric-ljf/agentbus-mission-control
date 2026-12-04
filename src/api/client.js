@@ -88,6 +88,7 @@ export const api = {
   getSimulator: () => request('GET', '/api/simulator'),
   setSimulator: (enabled) => request('PUT', '/api/simulator', { enabled }),
   reset: () => request('POST', '/api/reset', { confirm: true }),
+  loadDemo: () => request('POST', '/api/demo', { confirm: true }),
 
   // Coordination enhancement: dependencies, plan, timeline, recovery, phase, worktree, Git, skills.
   addDependency: (id, dependsOnTaskId) =>
