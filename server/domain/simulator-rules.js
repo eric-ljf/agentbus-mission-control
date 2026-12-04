@@ -24,19 +24,20 @@ function pick(list, rng) {
  * Pure. Chooses one busy agent that has an In Progress task assigned to it and
  * returns an action description, or null when none exists.
  * rng: () => number in [0, 1).
+ * isTaskBusy: optional (taskId) => boolean; busy tasks (a real AI run in flight) are skipped
+ * so the simulator cannot move a task out from under that run.
  * Action: {kind: 'status', agentId, taskId, to: 'In Review', reviewerId}
  *       | {kind: 'note', agentId, taskId, text}
  */
-export function pickSimulatedAction(state, rng) {
+export function pickSimulatedAction(state, rng, isTaskBusy = () => false) {
+  const eligible = (t) => t.status === 'In Progress' && !isTaskBusy(t.id);
   const candidates = state.agents.filter(
-    (a) =>
-      a.status === 'busy' &&
-      state.tasks.some((t) => t.status === 'In Progress' && t.assigneeId === a.id),
+    (a) => a.status === 'busy' && state.tasks.some((t) => eligible(t) && t.assigneeId === a.id),
   );
   if (candidates.length === 0) return null;
 
   const agent = pick(candidates, rng);
-  const tasks = state.tasks.filter((t) => t.status === 'In Progress' && t.assigneeId === agent.id);
+  const tasks = state.tasks.filter((t) => eligible(t) && t.assigneeId === agent.id);
   const task = pick(tasks, rng);
 
   if (rng() < REVIEW_PROBABILITY) {

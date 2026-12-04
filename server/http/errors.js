@@ -42,5 +42,9 @@ export function errorMiddleware(err, req, res, next) {
   if (res.headersSent) return next(err);
   const { status, body } = toErrorResponse(err);
   if (status === 500 && body.error.code === 'internal') console.error(err);
+  // The client gets a generic message; keep the real cause in the server log for diagnosis.
+  if (body.error.code === 'ai_execution_failed') {
+    console.error('[ai] run failed:', err?.cause?.message ?? err?.message ?? err);
+  }
   res.status(status).json(body);
 }

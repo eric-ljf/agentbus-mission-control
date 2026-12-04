@@ -13,7 +13,7 @@ export function nextInterval(rng) {
 }
 
 /**
- * createSimulator({ store, rng?, setTimeoutImpl?, clearTimeoutImpl?, ctx?, logger? })
+ * createSimulator({ store, rng?, setTimeoutImpl?, clearTimeoutImpl?, ctx?, logger?, isTaskBusy? })
  * Returns { isEnabled(), setEnabled(bool), start(), stop(), tick() }.
  *   start(): begin from the persisted settings.simulatorEnabled (timer only if on)
  *   stop():  halt the timer without changing the persisted setting (shutdown)
@@ -26,6 +26,7 @@ export function createSimulator({
   clearTimeoutImpl = clearTimeout,
   ctx = defaultCtx(),
   logger = console,
+  isTaskBusy = () => false,
 } = {}) {
   let enabled = false;
   let timer = null;
@@ -58,11 +59,11 @@ export function createSimulator({
     if (!enabled) return;
     try {
       const snapshot = store.getState();
-      if (!snapshot || !pickSimulatedAction(snapshot, rng)) return; // nothing to do this interval
+      if (!snapshot || !pickSimulatedAction(snapshot, rng, isTaskBusy)) return; // nothing to do this interval
       await store.run((state) => {
         // Re-check enabled and re-pick against the live state inside the Mutator.
         if (!enabled) return { state, events: [], result: undefined };
-        const action = pickSimulatedAction(state, rng);
+        const action = pickSimulatedAction(state, rng, isTaskBusy);
         if (!action) return { state, events: [], result: undefined };
         // applySimulatedAction skips if the task is no longer In Progress / assigned.
         const out = applySimulatedAction(state, action, ctx);

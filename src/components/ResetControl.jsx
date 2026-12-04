@@ -7,10 +7,11 @@ export default function ResetControl({ onReset }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const openRef = useRef(null);
-  const confirmRef = useRef(null);
+  const cancelRef = useRef(null);
 
+  // Focus the safe choice, so pressing Enter twice on Reset cannot erase everything.
   useEffect(() => {
-    if (confirming) confirmRef.current?.focus();
+    if (confirming) cancelRef.current?.focus();
   }, [confirming]);
 
   const cancel = () => {
@@ -62,10 +63,10 @@ export default function ResetControl({ onReset }) {
       onKeyDown={(e) => e.key === 'Escape' && cancel()}
     >
       <span>Erase all tasks and history and restore the demo agents?</span>
-      <button type="button" className="btn" onClick={cancel}>
+      <button type="button" className="btn" ref={cancelRef} onClick={cancel}>
         Cancel
       </button>
-      <button type="button" className="btn danger-btn" ref={confirmRef} disabled={busy} onClick={confirm}>
+      <button type="button" className="btn danger-btn" disabled={busy} onClick={confirm}>
         {busy ? 'Resetting…' : 'Confirm reset'}
       </button>
       {error && (

@@ -2,8 +2,16 @@
 export const SIGNAL_KINDS = ['tasks', 'activity', 'agents', 'simulator'];
 export const HEARTBEAT_MS = 25000;
 
-export function createSse({ heartbeatMs = HEARTBEAT_MS } = {}) {
+/**
+ * createSse({ heartbeatMs?, defer? })
+ * Signals sent during one event-loop turn are merged and sent once per kind. A mutation is
+ * announced by both the Store (notify) and its route (broadcast); without merging, every
+ * change would make each browser tab refetch twice. `defer` schedules the flush (setImmediate).
+ */
+export function createSse({ heartbeatMs = HEARTBEAT_MS, defer = setImmediate } = {}) {
   const clients = new Set();
+  const pending = new Set();
+  let scheduled = false;
 
   function write(client, chunk) {
     try {
@@ -35,11 +43,22 @@ export function createSse({ heartbeatMs = HEARTBEAT_MS } = {}) {
     req.on('close', () => remove(client));
   }
 
-  /** Send a signal such as {kind:'tasks'} to every connected client. */
-  function broadcast(...kinds) {
-    for (const kind of new Set(kinds)) {
+  function flush() {
+    scheduled = false;
+    const kinds = [...pending];
+    pending.clear();
+    for (const kind of kinds) {
       const data = `data: ${JSON.stringify({ kind })}\n\n`;
       for (const client of [...clients]) write(client, data);
+    }
+  }
+
+  /** Queue a signal such as {kind:'tasks'} for every connected client (sent once per turn). */
+  function broadcast(...kinds) {
+    for (const kind of kinds) pending.add(kind);
+    if (!scheduled && pending.size > 0) {
+      scheduled = true;
+      defer(flush);
     }
   }
 
@@ -49,6 +68,7 @@ export function createSse({ heartbeatMs = HEARTBEAT_MS } = {}) {
   }
 
   function close() {
+    pending.clear();
     for (const client of [...clients]) {
       remove(client);
       try {

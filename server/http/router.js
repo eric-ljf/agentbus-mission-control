@@ -1,6 +1,7 @@
 import express from 'express';
 import { defaultCtx } from '../domain/common.js';
 import { errorMiddleware } from './errors.js';
+import { localOnly } from './guard.js';
 import { activityRoutes } from './routes/activity.js';
 import { aiRoutes } from './routes/ai.js';
 import { agentsRoutes } from './routes/agents.js';
@@ -26,6 +27,7 @@ export function createApp({
 }) {
   const app = express();
   app.disable('x-powered-by');
+  app.use(localOnly);
   app.use(express.json({ limit: '256kb' }));
 
   const deps = { store, simulator, aiExecutor, sse, ctx, projectRoot };

@@ -70,11 +70,20 @@ describe('real AI routes', () => {
     const app = buildApp(runTask);
     const res = await request(app).post('/api/tasks/task-1/ai-run').send({});
     expect(res.status).toBe(201);
-    expect(runTask).toHaveBeenCalledWith('task-1');
+    expect(runTask).toHaveBeenCalledWith('task-1', expect.objectContaining({ reviewerId: undefined }));
+    expect(runTask.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
     expect(res.body.task.status).toBe('In Review');
   });
 
+  it('passes an explicit reviewer to the executor', async () => {
+    const runTask = vi.fn(async (id) => ({ task: { id }, note: { text: 'x' } }));
+    const app = buildApp(runTask);
+    await request(app).post('/api/tasks/task-1/ai-run').send({ reviewerId: 'hermes' });
+    expect(runTask.mock.calls[0][1].reviewerId).toBe('hermes');
+  });
+
   it('maps model failures to a 502 without exposing internals', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
     const app = buildApp(async () => {
       throw new AiExecutionError(undefined, new Error('secret provider detail'));
     });

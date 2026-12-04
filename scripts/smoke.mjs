@@ -6,7 +6,7 @@
 // send the expected SSE change signal within 3 seconds. The server is stopped with SIGTERM,
 // the port is checked, and only the temporary folder this script created is removed.
 //
-// Usage: npm run smoke            (optional: PORT=4917 npm run smoke)
+// Usage: npm run smoke   (fixed port: PORT=4917 npm run smoke; PowerShell: $env:PORT=4917; npm run smoke)
 // Exit code: 0 when every check passes, 1 otherwise.
 
 import { spawn } from 'node:child_process';
@@ -89,7 +89,7 @@ async function choosePort() {
 function startServer(port, dataFile) {
   const child = spawn(process.execPath, [SERVER_ENTRY], {
     cwd: PROJECT_ROOT,
-    env: { ...process.env, PORT: String(port), AGENTBUS_DATA_FILE: dataFile },
+    env: { ...process.env, PORT: String(port), AGENTBUS_API_PORT: String(port), AGENTBUS_DATA_FILE: dataFile },
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
