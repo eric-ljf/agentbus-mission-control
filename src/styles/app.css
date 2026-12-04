@@ -1,4 +1,7 @@
-/* App shell: stacked below 1280px, three panes at 1280px and above. */
+/*
+ * App shell. At 1280 px and wider: agents strip and workspace on the left, inspector on the right.
+ * Below 1280 px everything stacks: agents, workspace, inspector.
+ */
 
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 
@@ -10,8 +13,9 @@
 .app-header h1 { margin: 0; font-size: 1.25rem; }
 .app-header-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 
-/* Plan, Team and Skills toggles. aria-pressed marks the open view. */
-.app-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+/* Board, Plan, Team and Skills buttons above the workspace. aria-pressed marks the open view. */
+.app-views { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.app-views .view-toggle { padding: 0.35rem 0.9rem; font-size: 0.95rem; }
 .view-toggle[aria-pressed='true'] {
   background: var(--bg-raised); border-color: var(--accent); color: var(--accent);
 }
@@ -20,9 +24,6 @@
 .app-hud-strip { padding: 0.75rem 1rem 0; }
 .app-hud-cycle { margin: 0.5rem 0 0; color: var(--danger); font-weight: 600; }
 
-/* Bar above an open Plan, Team or Skills view in the side pane. */
-.side-panel { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-.side-panel-bar { display: flex; justify-content: flex-end; }
 
 .banner {
   background: var(--danger-bg); color: var(--danger-text); border-bottom: 1px solid var(--danger);
@@ -34,27 +35,55 @@
   background: var(--bg-raised); border-bottom: 1px solid var(--border);
 }
 
-.app-panes { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; flex: 1; min-width: 0; }
-.pane { min-width: 0; }
+.app-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'agents' 'workspace' 'inspector';
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  flex: 1;
+  min-width: 0;
+}
+.area-agents { grid-area: agents; min-width: 0; }
+.area-workspace { grid-area: workspace; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.area-inspector { grid-area: inspector; min-width: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.workspace-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.workspace-body { min-width: 0; }
 
 @media (min-width: 1280px) {
-  .app-panes {
-    display: grid;
-    grid-template-columns: 190px minmax(0, 1fr) 290px;
-    gap: 0.75rem;
-    padding: 0.75rem;
+  .app-main {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'agents inspector' 'workspace inspector';
     align-items: start;
   }
-  .pane-side { max-height: calc(100vh - 6rem); overflow-y: auto; }
-  .pane-board { overflow-x: auto; }
+  /* The inspector scrolls on its own and stays in view while the board scrolls. */
+  .area-inspector {
+    position: sticky; top: var(--space-3);
+    max-height: calc(100vh - 2 * var(--space-3)); overflow-y: auto;
+  }
 }
-
-/* Wide screens: give the detail and Plan views room for their sections. */
 @media (min-width: 1600px) {
-  .app-panes { grid-template-columns: 210px minmax(0, 1fr) 400px; }
+  .app-main { grid-template-columns: minmax(0, 1fr) 420px; }
 }
 
-.pane-side { display: flex; flex-direction: column; gap: 1rem; }
+/* Inspector tabs: Task and Activity. */
+.inspector-tabs {
+  display: flex; gap: 0; border-bottom: 1px solid var(--border-strong);
+  position: sticky; top: 0; z-index: 1; background: var(--bg-page);
+}
+.inspector-tab {
+  flex: 1 1 0; min-width: 0; padding: 0.45rem 0.6rem; font: inherit; font-size: 0.95rem;
+  color: var(--text-muted); background: none; border: 0; border-bottom: 2px solid transparent;
+  cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.inspector-tab[aria-selected='true'] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.inspector-tab:disabled { cursor: default; opacity: 0.6; }
+.inspector-tab:hover:not(:disabled):not([aria-selected='true']) { color: var(--text); }
+/* The tab already names the timeline; keep its heading for assistive technology only. */
+.area-inspector .timeline > h2 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
 
 /* Simulate toggle */
 .simulate { display: flex; align-items: center; gap: 0.5rem; }

@@ -5,20 +5,24 @@ with a context note, plan dependent work in parallel waves, record recovery for 
 pass every result through a review gate before it counts as done. No login; everything runs on your
 machine.
 
-![Board with the demo scenario](docs/screenshots/board.png)
+![Board with the demo scenario and a task open in the inspector](docs/screenshots/board.png)
 
 ## What it does
 
+- **Layout.** The Execution HUD and a strip of agents sit on top. The workspace switches between
+  **Board**, **Plan**, **Team** and **Skills**; the inspector on the right shows the open **Task**
+  or the **Activity** timeline, one tab apart.
 - **Board and agents.** Five columns (Queued, In Progress, Blocked, In Review, Done), drag and drop
-  or the keyboard **Move to** menu, four demo agents with online/busy/offline status.
+  or the keyboard **Move to** menu, **More** for Edit, Handoff and Delete, and four demo agents with
+  online/busy/offline status.
 - **Handoffs.** Reassigning a task needs a 1 to 280 character note. The note carries the task's
   dependency and recovery context to the next agent.
 - **Review gate.** `In Review -> Done` happens only through an **Approved** verdict from a reviewer
   who is not the assignee. A rejection needs a comment and sends the task back. Three rejections in
   a row set **Needs Attention**, which blocks verdicts until you clear it.
 - **Dependencies and waves.** Tasks can depend on other tasks; cycles are refused. The **Plan** view
-  groups unfinished work into waves: what can run in parallel now, what waits and why, plus a
-  handoff and a checkpoint per wave. The **Execution HUD** above the board summarises it.
+  lays unfinished work out in waves, side by side: what can run in parallel now, what waits and why,
+  plus a handoff and a checkpoint per wave. The **Execution HUD** summarises it.
 - **Phases and recovery.** Each task has an execution phase (Planned, Executing, Verifying,
   Recovering, Reviewing, Completed) that refines its status. A blocked task gets a recovery record:
   what failed, what was tried, and the safe next step.
@@ -122,14 +126,16 @@ card shows "Real AI execution failed" and the API log shows the reason.
 3. Open **Plan**: *Design the release banner* is ready to run in parallel with the active work;
    *Update the client SDK* and *Write the migration guide* wait on *Draft the export API changes*;
    *Publish v1.1 release notes* waits on both. Each wave lists its handoff and checkpoint.
-4. Open *Update the client SDK*: its handoff from Antigravity to Hermes carries a note and context.
+4. Open *Update the client SDK* (click its title, here or in the Plan): the inspector switches to
+   the Task tab. Its handoff from Antigravity to Hermes carries a note and context. The Activity tab
+   is one click (or one arrow key) away.
 5. Open *Rotate staging credentials* (Blocked): read its recovery record (failure, attempt, safe
    next step).
 6. On *Fix the flaky login test* (In Review, rejected once), choose **Approve**. It moves to Done.
    Try dragging another In Review card straight to Done: it snaps back and opens the verdict dialog.
 7. Create a task with **New task**, add a dependency on an unfinished task from its detail view,
    and see the card say what it waits on. Try to add the reverse dependency: the cycle is refused.
-8. Reassign a task with **Handoff**. An empty note is refused.
+8. Reassign a task with **More > Handoff**. An empty note is refused.
 9. Reject a task three times in a row: it shows **Needs Attention** and blocks verdicts until
    **Clear**.
 10. Turn on **Simulate** and watch progress notes arrive in the Activity timeline. Filter it by

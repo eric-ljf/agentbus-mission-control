@@ -1,32 +1,57 @@
 /* Agent Registry */
 
+/* A strip of compact agent cards above the workspace; wraps on narrow screens. */
 .registry {
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 1rem;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
 }
 
 .registry-title {
-  margin: 0 0 0.75rem;
-  font-size: 1.1rem;
+  margin: 0.35rem 0 0;
+  font-size: 1rem;
+  flex: none;
 }
 
 .registry-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
 }
 
+/* Compact card: name and badge, then role beside the status select, then tags. */
 .registry-item {
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 0.75rem;
+  padding: 0.4rem 0.55rem;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.4rem;
+  align-items: center;
 }
+.registry-item > .registry-head { grid-column: 1 / -1; grid-row: 1; }
+.registry-item > .registry-role { grid-column: 1; grid-row: 2; }
+.registry-item > .registry-status-row { grid-column: 2; grid-row: 2; margin-top: 0.2rem; }
+.registry-item > .registry-tags { grid-column: 1 / -1; grid-row: 3; }
+.registry-item > .registry-error { grid-column: 1 / -1; grid-row: 4; }
+/* The select keeps its "Status" label for assistive technology; it is hidden visually to save room. */
+.registry-status-row label {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.registry-select { font-size: 0.85rem; padding: 0.1rem 0.25rem; }
+.registry-role { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.registry-tags .tag-chip { font-size: 0.75rem; padding: 0 0.4rem; }
 
 .registry-head {
   display: flex;
@@ -47,7 +72,7 @@
 
 .registry-tags {
   list-style: none;
-  margin: 0.5rem 0 0;
+  margin: 0.3rem 0 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
@@ -64,7 +89,7 @@
 }
 
 .registry-status-row {
-  margin-top: 0.6rem;
+  margin-top: 0.35rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;

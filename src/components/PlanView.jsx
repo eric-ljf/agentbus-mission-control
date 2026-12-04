@@ -162,7 +162,13 @@ export default function PlanView({
 
       {showWaves && !vm.hasWaves && <p className="plan-empty">{vm.emptyMessage}</p>}
 
-      {showWaves && vm.waves.map((wave) => <WaveSection key={wave.index} wave={wave} onOpenTask={onOpenTask} />)}
+      {showWaves && vm.hasWaves && (
+        <div className="plan-waves">
+          {vm.waves.map((wave) => (
+            <WaveSection key={wave.index} wave={wave} onOpenTask={onOpenTask} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }

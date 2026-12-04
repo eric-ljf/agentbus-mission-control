@@ -1,10 +1,12 @@
 /* Execution HUD. Colors come from theme.css tokens; every state is also stated in text. */
 
+/* One row on wide screens (title, wave and counts, active tasks); wraps when narrow. */
 .hud {
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 0.75rem;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 8px;

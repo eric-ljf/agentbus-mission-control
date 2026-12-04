@@ -444,11 +444,11 @@ Validation: a missing frontmatter block, or a `name` that differs from the folde
 - `WorktreePanel` (in TaskDetail): path and branch form, clear button, and the "Git unavailable" or "not configured" states (Req 24.5, 24.6).
 - `TaskTimeline` (in TaskDetail): Coordination_Timeline, ascending (Req 18.1).
 - `TaskCard`: "Recovering" label when Task_Phase is `Recovering` (Req 17.7).
-- `App` (enhancement): Plan, Team and Skills entry buttons in the header, the ExecutionHud strip, and the side-pane panel switch. Closing a panel restores the previous content (Req 21.5).
+- `App` (layout redesign 2026-12-04, see `docs/superpowers/specs/2026-12-04-layout-design.md`): header (Simulate, New task, Reset), the ExecutionHud strip, an agent strip, a workspace with the Views group Board / Plan / Team / Skills, and an inspector with the tabs Task and Activity (`role="tablist"`, arrow keys, roving tabindex). Plan, Team and Skills replace the board in the workspace (Req 21.4). Opening a task selects the Task tab; closing it returns to Activity, which stays mounted while hidden.
 
 
 
-- `App`: three-pane layout (Agent_Registry, Task_Board, Activity_Timeline) at widths of 1280 px and above, stacked below that (Req 12.2). Holds `useLiveData`.
+- `App`: grid areas `agents inspector` / `workspace inspector` with columns `minmax(0, 1fr) 360px` at 1280 px and above (420 px from 1600 px), stacked below 1280 px (Req 12.2). The inspector is sticky and scrolls on its own. Holds `useLiveData`.
 - `useLiveData`: initial fetch, SSE subscription, refetch on signal, 5 second retry loop and `connectionLost` flag (Req 12.6). Previously loaded data is kept.
 - `AgentRegistry`: list, status badge (color plus text label), status select, empty state.
 - `TaskBoard`: five fixed columns, each a `useDroppable`; `TaskCard` uses `useDraggable`. Optimistic move with rollback within 500 ms on failure (Req 4.8). Load-error state keeps headers.
@@ -466,7 +466,7 @@ Validation: a missing frontmatter block, or a `name` that differs from the folde
 - `server/http/sse.js`: signals queued in one event-loop turn are merged and flushed once (`setImmediate`), so the Store's notify and the route's broadcast for the same change cost one refetch.
 - `server/store/demo.js` (`buildDemoState`) and `POST /api/demo` (Req 32).
 - Frontend: `useAiRuns` keeps run state in `App` (survives card remounts); `useLiveData` keeps a request number per resource and drops late responses; `ActivityTimeline` merges new events over pages loaded with "Load more"; `ErrorBoundary` wraps `App`; `HandoffTarget` uses the shared `Modal`.
-- Layout: Plan, Team and Skills stay in the side pane so the board remains visible (Req 21.4). At 1600 px and wider the side pane is 400 px.
+- Layout: superseded by the layout redesign (`App` entries above).
 
 ### Startup and process management
 

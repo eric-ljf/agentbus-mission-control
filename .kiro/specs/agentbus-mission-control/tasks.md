@@ -458,6 +458,8 @@ See `docs/review-2026-12-04.md`.
   - `server/simulator.test.js`: off by default, resume, one timer, stop and stale timer, rollback on failed save, skip moved task, reviewer never the assignee
 - [x] 34. Frontend fixes
   - Reviewer selects exclude the assignee; Reset focuses Cancel; focus after move, delete and open; stronger control borders; ordered live data; activity paging merge; skills error; error boundary
+- [x] 36. Layout redesign (Req 12.2 and 21.4 changed)
+  - Workspace views Board / Plan / Team / Skills, inspector tabs Task / Activity, agent strip, single-row HUD, waves side by side, team cards, card More menu, collapsible detail sections; tests in `src/App.layout.test.jsx`
 - [ ]* 35. Remaining optional tests
   - Property tests 2.8 to 2.13 and 7.8 (Properties 1 to 30), Store round-trip properties (4.2), the full component list of 7.9, theme contrast tests (7.10), dependency allow-list smoke test (9.2)
 

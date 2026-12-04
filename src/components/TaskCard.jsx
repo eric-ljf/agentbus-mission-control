@@ -74,6 +74,74 @@ function MoveMenu({ task, onSelect, disabled = false }) {
 }
 
 /**
+ * Small popup menu of card actions (Edit, Handoff, Delete). Same behaviour as the Move menu:
+ * outside click and Escape close it; Escape returns focus to the trigger.
+ * items: [{ label, onSelect }]
+ */
+export function ActionMenu({ label, menuLabel, items, disabled = false }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const triggerRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDoc = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+
+  useEffect(() => {
+    if (disabled) setOpen(false);
+  }, [disabled]);
+
+  return (
+    <div
+      className="move-menu"
+      ref={wrapRef}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && open) {
+          e.stopPropagation();
+          setOpen(false);
+          triggerRef.current?.focus();
+        }
+      }}
+    >
+      <button
+        type="button"
+        className="btn"
+        ref={triggerRef}
+        aria-haspopup="true"
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {label}
+      </button>
+      {open && (
+        <ul className="move-menu-list" aria-label={menuLabel}>
+          {items.map((item) => (
+            <li key={item.label}>
+              <button
+                type="button"
+                className="btn menu-item"
+                onClick={() => {
+                  setOpen(false);
+                  item.onSelect();
+                }}
+              >
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
  * Dependency line data for a card. `dependencyInfo` is optional; without prerequisites
  * no line is shown. A prerequisite is unfinished unless its status is Done.
  */
@@ -88,11 +156,17 @@ export function dependencyLineModel(task, dependencyInfo) {
   };
 }
 
-/** Card time label; an invalid date shows as text instead of throwing during render. */
+const SHORT_TIME = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+
+/** Card time label (short English form, matching the English UI; full time on hover). */
 function CreatedAt({ value }) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return <span>{String(value ?? '')}</span>;
-  return <time dateTime={d.toISOString()}>{d.toLocaleString()}</time>;
+  return (
+    <time dateTime={d.toISOString()} title={d.toLocaleString()}>
+      {d.toLocaleString('en-US', SHORT_TIME)}
+    </time>
+  );
 }
 
 /** Run AI control. `aiRun` comes from useAiRuns: running (with startedAt), failed, or absent. */
@@ -278,15 +352,16 @@ function TaskCard({
 
       <div className="task-actions">
         <MoveMenu task={task} onSelect={onMoveRequest} disabled={aiRunning} />
-        <button type="button" className="btn" disabled={aiRunning} onClick={() => onEdit(task)}>
-          Edit
-        </button>
-        <button type="button" className="btn" disabled={aiRunning} onClick={() => onHandoff(task)}>
-          Handoff
-        </button>
-        <button type="button" className="btn" disabled={aiRunning} onClick={() => onDelete(task)}>
-          Delete
-        </button>
+        <ActionMenu
+          label="More"
+          menuLabel={`More actions for ${task.title}`}
+          disabled={aiRunning}
+          items={[
+            { label: 'Edit', onSelect: () => onEdit(task) },
+            { label: 'Handoff', onSelect: () => onHandoff(task) },
+            { label: 'Delete', onSelect: () => onDelete(task) },
+          ]}
+        />
       </div>
     </article>
   );

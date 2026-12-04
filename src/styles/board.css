@@ -6,9 +6,9 @@
   gap: 0.5rem;
   overflow-x: auto;
 }
-/* Three-pane layout: the board pane is about 700px wide, so columns shrink to fit. */
+/* At 1280 px the workspace is about 880 px wide, so five columns of about 170 px fit. */
 @media (min-width: 1280px) {
-  .board-columns { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .board-columns { grid-template-columns: repeat(5, minmax(150px, 1fr)); }
 }
 .board-column { min-width: 0; }
 

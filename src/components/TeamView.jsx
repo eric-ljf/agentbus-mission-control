@@ -1,10 +1,18 @@
 import { teamViewModel } from '../lib/selectors.js';
 import '../styles/team.css';
 
-function TaskRow({ task }) {
+function TaskRow({ task, onOpenTask }) {
   return (
     <li className="team-task">
-      <span className="team-task-title">{task.title}</span>
+      <span className="team-task-title">
+        {onOpenTask ? (
+          <button type="button" className="team-task-open" onClick={() => onOpenTask(task.id)}>
+            {task.title}
+          </button>
+        ) : (
+          task.title
+        )}
+      </span>
       <span className="team-task-meta">{`Status: ${task.status}`}</span>
       <span className="team-task-meta">{`Phase: ${task.phase ?? 'not set'}`}</span>
     </li>
@@ -17,7 +25,7 @@ function TaskRow({ task }) {
  * Pass either `state` ({ agents, tasks }, the shape teamViewModel takes) or the `agents` and
  * `tasks` arrays. `state` takes precedence when both are given.
  */
-export default function TeamView({ state, agents, tasks }) {
+export default function TeamView({ state, agents, tasks, onOpenTask }) {
   const source = state ?? { agents: agents ?? [], tasks: tasks ?? [] };
   const vm = teamViewModel(source);
 
@@ -31,6 +39,7 @@ export default function TeamView({ state, agents, tasks }) {
         <p className="team-empty">No agents exist.</p>
       )}
 
+      <div className="team-groups">
       {vm.groups.map((group) => {
         const headingId = `team-agent-${group.agentId}`;
         return (
@@ -43,7 +52,7 @@ export default function TeamView({ state, agents, tasks }) {
             ) : (
               <ul className="team-task-list" aria-label={`${group.name} open tasks`}>
                 {group.tasks.map((task) => (
-                  <TaskRow key={task.id} task={task} />
+                  <TaskRow key={task.id} task={task} onOpenTask={onOpenTask} />
                 ))}
               </ul>
             )}
@@ -58,11 +67,12 @@ export default function TeamView({ state, agents, tasks }) {
           </h3>
           <ul className="team-task-list" aria-label="Unassigned open tasks">
             {vm.unassigned.map((task) => (
-              <TaskRow key={task.id} task={task} />
+              <TaskRow key={task.id} task={task} onOpenTask={onOpenTask} />
             ))}
           </ul>
         </section>
       )}
+      </div>
     </section>
   );
 }

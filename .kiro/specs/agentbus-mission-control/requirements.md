@@ -275,7 +275,7 @@ Notes: `Queued → Done` is an illegal transition and SHALL be rejected with a c
 #### Acceptance Criteria
 
 1. THE Frontend SHALL render every view with a dark color theme in which the page background has a relative luminance of at most 0.10 (WCAG definition) and no view uses a white or light-gray (relative luminance above 0.50) page background.
-2. WHILE the viewport width is 1280 pixels or greater, THE Frontend SHALL show Agent_Registry, Task_Board and Activity_Timeline simultaneously on the main screen without requiring page navigation or horizontal scrolling.
+2. WHILE the viewport width is 1280 pixels or greater, THE Frontend SHALL show Agent_Registry and Task_Board simultaneously on the main screen without page navigation or horizontal scrolling, and SHALL show the Activity_Timeline in the side pane, either visible or one tab away (the side pane's Activity tab) while a Task_Detail_View is open. (Changed 2026-12-04, layout redesign.)
 3. THE Frontend SHALL maintain a contrast ratio of at least 4.5:1 between body text (text smaller than 18 pixels regular or 14 pixels bold) and its background, and at least 3:1 for larger text.
 4. WHEN an interactive control (button, link, input, select or other focusable element) receives keyboard focus, THE Frontend SHALL display a focus indicator of at least 2 pixels in thickness with a contrast ratio of at least 3:1 against adjacent colors.
 5. THE Frontend SHALL display each Priority value as a text label together with a color that is distinct from the colors of every other Priority value, so that Priority is identifiable without relying on color alone.
@@ -402,7 +402,7 @@ Notes: `Queued → Done` is an illegal transition and SHALL be rejected with a c
 1. THE Frontend SHALL display a Plan entry point in the application header that opens the Plan_View.
 2. THE Frontend SHALL display a Team entry point in the application header that opens the Team_View.
 3. WHEN the user opens the Team_View, THE Team_View SHALL list each Agent with its assigned unfinished Tasks, their Task_Status and Task_Phase, and SHALL display "No open tasks" for an Agent with none.
-4. WHILE the Plan_View or the Team_View is open and the viewport width is 1280 pixels or greater, THE Frontend SHALL keep the Agent_Registry, Task_Board and Activity_Timeline visible on the main screen without horizontal scrolling.
+4. WHEN the user opens the Plan_View, the Team_View or the Skill inventory, THE Frontend SHALL show it in the workspace in place of the Task_Board, SHALL keep the Execution_HUD, the Agent_Registry and the side pane visible, and SHALL offer a Board control that brings the Task_Board back. Opening a Task from the Plan_View or the Team_View SHALL show its Task_Detail_View in the side pane without closing the open view. (Changed 2026-12-04, layout redesign.)
 5. WHEN the user closes the Plan_View or the Team_View, THE Frontend SHALL restore the previous panel content without changing any Task.
 
 ### Requirement 22: Execution HUD

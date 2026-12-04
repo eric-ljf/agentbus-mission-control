@@ -60,3 +60,28 @@
 .detail-note-form .row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
 
 .detail-error { color: var(--danger); font-size: 0.875rem; margin: 0; }
+
+/* Collapsible sections. The summary carries the title; a panel's own first heading is hidden so the
+   title is not shown twice (the panel keeps it for aria-labelledby). */
+.detail-section {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-raised);
+}
+.detail-section > summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.45rem 0.65rem; cursor: pointer; font-weight: 600; list-style: none;
+}
+.detail-section > summary::-webkit-details-marker { display: none; }
+.detail-section > summary::before {
+  content: '▸'; color: var(--text-muted); margin-right: 0.35rem; transition: transform 0.15s;
+}
+.detail-section[open] > summary::before { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .detail-section > summary::before { transition: none; } }
+.detail-section-title { flex: 1; }
+.detail-section-count { color: var(--text-muted); font-weight: 400; font-size: 0.85rem; }
+.detail-section-body { padding: 0 0.65rem 0.65rem; }
+.detail-section-body > .coord-section { border-top: 0; padding-top: 0; margin-top: 0; }
+.detail-section-body > .coord-section > h3:first-child {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}

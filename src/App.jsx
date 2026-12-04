@@ -19,8 +19,8 @@ import SkillInventory from './components/SkillInventory.jsx';
 import { ConfirmDelete, HandoffDialog, ReviewerPrompt, TaskForm, VerdictDialog } from './components/Dialogs.jsx';
 import './styles/app.css';
 
-// Side-pane views opened from the header. The board is the default and is shown when no view is open.
-const VIEW_LABELS = { plan: 'Plan', team: 'Team', skills: 'Skills' };
+// Workspace views. The board is the default; Plan, Team and Skills replace it in the workspace.
+const VIEW_LABELS = { board: 'Board', plan: 'Plan', team: 'Team', skills: 'Skills' };
 const VIEW_KEYS = Object.keys(VIEW_LABELS);
 
 /**
@@ -47,10 +47,13 @@ export default function App() {
   const [dialog, setDialog] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
   const [view, setView] = useState('board');
+  // Inspector tab on the right: 'task' (detail of the selected task) or 'activity'.
+  const [inspectorTab, setInspectorTab] = useState('activity');
   const [refreshKey, setRefreshKey] = useState(0);
   const [toast, setToast] = useState(null);
   const reviewerResolver = useRef(null);
   const sidePaneRef = useRef(null);
+  const workspaceRef = useRef(null);
 
   const closeDialog = useCallback(() => setDialog(null), []);
   const afterMutation = useCallback(
@@ -64,12 +67,12 @@ export default function App() {
   // Resolve a pending reviewer prompt with null if the app unmounts.
   useEffect(() => () => reviewerResolver.current?.(null), []);
 
-  // Below 1280 px the panes stack, so a newly opened detail or view can be far below the board.
+  // Below 1280 px the areas stack, so a newly opened detail or view can be far down the page.
   // Bring it into view and move focus to its first heading so the click visibly does something.
-  const focusSidePane = useCallback(() => {
+  const focusRegion = useCallback((ref, selector = 'h2, h3') => {
     requestAnimationFrame(() => {
-      const pane = sidePaneRef.current;
-      const target = pane?.querySelector('h2, h3');
+      const pane = ref.current;
+      const target = pane?.querySelector(selector);
       if (!target) return;
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
       target.focus({ preventScroll: true });
@@ -82,24 +85,29 @@ export default function App() {
 
   /* ------------------------------------------------------------- view switching */
 
-  // Opens a task's detail in the side pane, which also closes an open Plan, Team or Skills view.
+  // Opens a task's detail in the inspector. The workspace view (board, Plan, Team) stays as it is.
   const openTask = useCallback(
     (id) => {
       setSelectedId(id);
-      setView('board');
-      focusSidePane();
+      setInspectorTab('task');
+      focusRegion(sidePaneRef, '.detail h2');
     },
-    [focusSidePane],
+    [focusRegion],
   );
 
+  const closeTask = useCallback(() => {
+    setSelectedId(null);
+    setInspectorTab('activity');
+  }, []);
+
+  // Clicking the open view again returns to the board.
   const toggleView = useCallback(
     (key) => {
       setView((v) => (v === key ? 'board' : key));
-      focusSidePane();
+      focusRegion(workspaceRef, '.workspace-body h2, .workspace-body h3');
     },
-    [focusSidePane],
+    [focusRegion],
   );
-  const closeView = useCallback(() => setView('board'), []);
 
   /* --------------------------------------------------------- coordination data */
 
@@ -308,42 +316,35 @@ export default function App() {
     }
   };
 
-  const selectedExists = selectedId && tasks.some((t) => t.id === selectedId);
+  const selectedExists = Boolean(selectedId) && tasks.some((t) => t.id === selectedId);
+  const taskTabActive = inspectorTab === 'task' && selectedExists;
 
-  // Side pane content: the open view, or the task detail when the board is shown.
-  const renderSidePanel = () => {
-    if (view === 'board') {
-      if (!selectedExists) return null;
-      return (
-        <TaskDetail
-          taskId={selectedId}
-          agents={agents}
-          activityVersion={activityVersion}
-          refreshKey={refreshKey}
-          onClose={() => setSelectedId(null)}
-          onApprove={onApprove}
-          onReject={onReject}
-          onClearAttention={onClearAttention}
-          tasks={tasks}
-          gitStatus={coord.gitStatus}
-          onAddDependency={(dependsOnTaskId) =>
-            changeTask(() => api.addDependency(selectedId, dependsOnTaskId))
-          }
-          onRemoveDependency={(dependsOnTaskId) =>
-            changeTask(() => api.removeDependency(selectedId, dependsOnTaskId))
-          }
-          onRecordRecovery={(input) => changeTask(() => api.recordRecovery(selectedId, input))}
-          onSetPhase={(phase) => changeTask(() => api.setPhase(selectedId, phase))}
-          onSaveWorktree={(input) => changeTask(() => api.setWorktree(selectedId, input))}
-          onClearWorktree={() => changeTask(() => api.clearWorktree(selectedId))}
-          loadTimeline={(id) => api.getTaskTimeline(id)}
-        />
-      );
-    }
+  const renderTaskDetail = () => (
+    <TaskDetail
+      taskId={selectedId}
+      agents={agents}
+      activityVersion={activityVersion}
+      refreshKey={refreshKey}
+      onClose={closeTask}
+      onApprove={onApprove}
+      onReject={onReject}
+      onClearAttention={onClearAttention}
+      tasks={tasks}
+      gitStatus={coord.gitStatus}
+      onAddDependency={(dependsOnTaskId) => changeTask(() => api.addDependency(selectedId, dependsOnTaskId))}
+      onRemoveDependency={(dependsOnTaskId) => changeTask(() => api.removeDependency(selectedId, dependsOnTaskId))}
+      onRecordRecovery={(input) => changeTask(() => api.recordRecovery(selectedId, input))}
+      onSetPhase={(phase) => changeTask(() => api.setPhase(selectedId, phase))}
+      onSaveWorktree={(input) => changeTask(() => api.setWorktree(selectedId, input))}
+      onClearWorktree={() => changeTask(() => api.clearWorktree(selectedId))}
+      loadTimeline={(id) => api.getTaskTimeline(id)}
+    />
+  );
 
-    let body;
+  // Workspace content: the board, or the Plan, Team or Skills view in its place.
+  const renderWorkspace = () => {
     if (view === 'plan') {
-      body = (
+      return (
         <PlanView
           plan={coord.plan}
           planError={coord.planError}
@@ -354,10 +355,10 @@ export default function App() {
           onRetry={() => coord.refetch('plan')}
         />
       );
-    } else if (view === 'team') {
-      body = <TeamView state={teamState} />;
-    } else {
-      body = (
+    }
+    if (view === 'team') return <TeamView state={teamState} onOpenTask={openTask} />;
+    if (view === 'skills') {
+      return (
         <SkillInventory
           inventory={coord.skills}
           loading={!coord.skillsLoaded && !coord.skillsError}
@@ -366,16 +367,31 @@ export default function App() {
       );
     }
     return (
-      <section className="side-panel" aria-label={VIEW_LABELS[view]}>
-        <div className="side-panel-bar">
-          <button type="button" className="btn" onClick={closeView}>
-            {`Close ${VIEW_LABELS[view]}`}
-          </button>
-        </div>
-        {body}
-      </section>
+      <TaskBoard
+        tasks={tasks}
+        agents={agents}
+        dependencyIndex={dependencyIndex}
+        loadError={loaded ? null : loadError}
+        onRetry={() => refetch()}
+        onMove={onMove}
+        onOpen={openTask}
+        onEdit={onEdit}
+        onDelete={onDelete}
+        onHandoff={onHandoff}
+        onApprove={onApprove}
+        onReject={onReject}
+        onClearAttention={onClearAttention}
+        onRunAi={ai.start}
+        aiRuns={ai.runs}
+        onCancelAi={ai.cancel}
+        onDismissAi={ai.dismiss}
+        requestReviewer={requestReviewer}
+        requestVerdict={(task) => requestVerdict(task, undefined)}
+      />
     );
   };
+
+  const selectedTitle = selectedExists ? tasks.find((t) => t.id === selectedId)?.title : null;
 
   return (
     <div className="app">
@@ -383,19 +399,6 @@ export default function App() {
       <header className="app-header">
         <h1>AgentBus Mission Control</h1>
         <div className="app-header-controls">
-          <div className="app-views" role="group" aria-label="Views">
-            {VIEW_KEYS.map((key) => (
-              <button
-                key={key}
-                type="button"
-                className="btn view-toggle"
-                aria-pressed={view === key}
-                onClick={() => toggleView(key)}
-              >
-                {VIEW_LABELS[key]}
-              </button>
-            ))}
-          </div>
           <SimulateToggle enabled={Boolean(simulator?.enabled)} onToggle={onToggleSim} />
           <button type="button" className="btn" onClick={() => setDialog({ kind: 'form', mode: 'create' })}>
             New task
@@ -439,37 +442,87 @@ export default function App() {
         )}
       </div>
 
-      <main className="app-panes">
-        <div className="pane pane-agents">
+      <main className="app-main">
+        <div className="area-agents">
           <AgentRegistry agents={agents} loading={!loaded} onSetStatus={onSetStatus} />
         </div>
-        <div className="pane pane-board">
-          <TaskBoard
-            tasks={tasks}
-            agents={agents}
-            dependencyIndex={dependencyIndex}
-            loadError={loaded ? null : loadError}
-            onRetry={() => refetch()}
-            onMove={onMove}
-            onOpen={openTask}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onHandoff={onHandoff}
-            onApprove={onApprove}
-            onReject={onReject}
-            onClearAttention={onClearAttention}
-            onRunAi={ai.start}
-            aiRuns={ai.runs}
-            onCancelAi={ai.cancel}
-            onDismissAi={ai.dismiss}
-            requestReviewer={requestReviewer}
-            requestVerdict={(task) => requestVerdict(task, undefined)}
-          />
-        </div>
-        <div className="pane pane-side" ref={sidePaneRef}>
-          {renderSidePanel()}
-          <ActivityTimeline agents={agents} activityVersion={activityVersion} onOpenTask={openTask} />
-        </div>
+
+        <section className="area-workspace" ref={workspaceRef} aria-label="Workspace">
+          <div className="workspace-bar">
+            <div className="app-views" role="group" aria-label="Views">
+              {VIEW_KEYS.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="btn view-toggle"
+                  aria-pressed={view === key}
+                  onClick={() => toggleView(key)}
+                >
+                  {VIEW_LABELS[key]}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="workspace-body">{renderWorkspace()}</div>
+        </section>
+
+        <aside className="area-inspector" ref={sidePaneRef} aria-label="Inspector">
+          <div
+            className="inspector-tabs"
+            role="tablist"
+            aria-label="Inspector"
+            onKeyDown={(e) => {
+              // Arrow keys move between the two tabs (ARIA tab pattern); a disabled Task tab is skipped.
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              if (!selectedExists) return;
+              e.preventDefault();
+              const next = taskTabActive ? 'activity' : 'task';
+              setInspectorTab(next);
+              document.getElementById(`inspector-tab-${next}`)?.focus();
+            }}
+          >
+            <button
+              type="button"
+              role="tab"
+              id="inspector-tab-task"
+              aria-controls="inspector-panel-task"
+              aria-selected={taskTabActive}
+              tabIndex={taskTabActive ? 0 : -1}
+              disabled={!selectedExists}
+              className="inspector-tab"
+              title={selectedExists ? selectedTitle : 'Open a task to see its details'}
+              onClick={() => setInspectorTab('task')}
+            >
+              {selectedExists ? `Task: ${selectedTitle}` : 'Task'}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="inspector-tab-activity"
+              aria-controls="inspector-panel-activity"
+              aria-selected={!taskTabActive}
+              tabIndex={taskTabActive ? -1 : 0}
+              className="inspector-tab"
+              onClick={() => setInspectorTab('activity')}
+            >
+              Activity
+            </button>
+          </div>
+          {selectedExists && (
+            <div role="tabpanel" id="inspector-panel-task" aria-labelledby="inspector-tab-task" hidden={!taskTabActive}>
+              {renderTaskDetail()}
+            </div>
+          )}
+          {/* Kept mounted while hidden, so loaded pages and filters survive switching tabs. */}
+          <div
+            role="tabpanel"
+            id="inspector-panel-activity"
+            aria-labelledby="inspector-tab-activity"
+            hidden={taskTabActive}
+          >
+            <ActivityTimeline agents={agents} activityVersion={activityVersion} onOpenTask={openTask} />
+          </div>
+        </aside>
       </main>
 
       {renderDialog()}

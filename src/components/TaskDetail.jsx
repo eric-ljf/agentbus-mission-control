@@ -18,6 +18,23 @@ const NOTE_LIMIT = 1000;
 
 const fmt = (ms) => new Date(ms).toLocaleString();
 
+/**
+ * Collapsible detail section. The summary carries the title (and a count); a panel's own first
+ * heading is hidden by CSS so the title is not shown twice, and still names the panel for
+ * assistive technology through aria-labelledby.
+ */
+function DetailSection({ title, count, defaultOpen = false, children }) {
+  return (
+    <details className="detail-section" open={defaultOpen}>
+      <summary>
+        <span className="detail-section-title">{title}</span>
+        {count !== undefined && <span className="detail-section-count">{count}</span>}
+      </summary>
+      <div className="detail-section-body">{children}</div>
+    </details>
+  );
+}
+
 function Value({ value, empty }) {
   const has = value !== null && value !== undefined && String(value).trim() !== '';
   return has ? <>{value}</> : <span className="empty">{empty}</span>;
@@ -202,6 +219,17 @@ export default function TaskDetail({
     );
   }
 
+  const noteForm = (
+    <NoteForm
+      uid={uid}
+      note={note}
+      setNote={setNote}
+      noteError={noteError}
+      setNoteError={setNoteError}
+      posting={posting}
+      submitNote={submitNote}
+    />
+  );
   const handoffs = [...(data.handoffs ?? [])].sort((a, b) => a.at - b.at || (a.seq ?? 0) - (b.seq ?? 0));
   const verdicts = verdictsNewestFirst(data.verdicts ?? []);
   const history = data.history ?? [];
@@ -266,38 +294,61 @@ export default function TaskDetail({
         </p>
       )}
 
+      {noteForm}
+
       {typeof onSetPhase === 'function' && (
-        <PhaseSelect task={task} onChange={panelChange(onSetPhase)} />
+        <DetailSection title="Phase" count={task.phase} defaultOpen>
+          <PhaseSelect task={task} onChange={panelChange(onSetPhase)} />
+        </DetailSection>
       )}
 
-      <DependencyPanel
-        task={task}
-        prerequisites={data.prerequisites ?? []}
-        dependents={data.dependents ?? []}
-        tasks={tasks}
-        onAddDependency={panelChange(onAddDependency)}
-        onRemoveDependency={panelChange(onRemoveDependency)}
-      />
-
-      {typeof onSaveWorktree === 'function' && typeof onClearWorktree === 'function' && (
-        <WorktreePanel
+      <DetailSection title="Dependencies" count={(data.prerequisites ?? []).length + (data.dependents ?? []).length} defaultOpen>
+        <DependencyPanel
           task={task}
-          gitStatus={gitStatus}
-          onSave={panelChange(onSaveWorktree)}
-          onClear={panelChange(onClearWorktree)}
+          prerequisites={data.prerequisites ?? []}
+          dependents={data.dependents ?? []}
+          tasks={tasks}
+          onAddDependency={panelChange(onAddDependency)}
+          onRemoveDependency={panelChange(onRemoveDependency)}
         />
-      )}
+      </DetailSection>
 
       {typeof onRecordRecovery === 'function' && (
-        <RecoveryForm
-          task={task}
-          records={data.recoveries ?? []}
-          onSubmit={panelChange(onRecordRecovery)}
-        />
+        <DetailSection
+          title="Recovery"
+          count={(data.recoveries ?? []).length}
+          defaultOpen={task.status === 'Blocked' || task.phase === 'Recovering'}
+        >
+          <RecoveryForm
+            task={task}
+            records={data.recoveries ?? []}
+            onSubmit={panelChange(onRecordRecovery)}
+          />
+        </DetailSection>
       )}
 
-      <section aria-labelledby={`${uid}-handoffs`}>
-        <h3 id={`${uid}-handoffs`}>Handoffs</h3>
+      <DetailSection title="Verdicts" count={verdicts.length} defaultOpen={verdicts.length > 0}>
+        <section aria-label="Verdicts">
+          {verdicts.length === 0 ? (
+            <p className="empty">No verdicts yet</p>
+          ) : (
+            <ul className="detail-list">
+              {verdicts.map((v) => (
+                <li key={v.id}>
+                  <div className={`verdict verdict-${v.verdict}`}>
+                    {v.verdict} by {nameOf(v.reviewerId)}
+                  </div>
+                  {v.comment && <div>{v.comment}</div>}
+                  <div className="meta">{fmt(v.at)}</div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </DetailSection>
+
+      <DetailSection title="Handoffs" count={handoffs.length} defaultOpen={handoffs.length > 0}>
+      <section aria-label="Handoffs">
         {handoffs.length === 0 ? (
           <p className="empty">No handoffs yet</p>
         ) : (
@@ -315,28 +366,21 @@ export default function TaskDetail({
           </ul>
         )}
       </section>
+      </DetailSection>
 
-      <section aria-labelledby={`${uid}-verdicts`}>
-        <h3 id={`${uid}-verdicts`}>Verdicts</h3>
-        {verdicts.length === 0 ? (
-          <p className="empty">No verdicts yet</p>
-        ) : (
-          <ul className="detail-list">
-            {verdicts.map((v) => (
-              <li key={v.id}>
-                <div className={`verdict verdict-${v.verdict}`}>
-                  {v.verdict} by {nameOf(v.reviewerId)}
-                </div>
-                {v.comment && <div>{v.comment}</div>}
-                <div className="meta">{fmt(v.at)}</div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {typeof onSaveWorktree === 'function' && typeof onClearWorktree === 'function' && (
+        <DetailSection title="Worktree" count={task.worktree ? task.worktree.branch : 'none'}>
+          <WorktreePanel
+            task={task}
+            gitStatus={gitStatus}
+            onSave={panelChange(onSaveWorktree)}
+            onClear={panelChange(onClearWorktree)}
+          />
+        </DetailSection>
+      )}
 
-      <section aria-labelledby={`${uid}-history`}>
-        <h3 id={`${uid}-history`}>History</h3>
+      <DetailSection title="History" count={history.length}>
+      <section aria-label="History">
         {history.length === 0 ? (
           <p className="empty">No history yet</p>
         ) : (
@@ -352,16 +396,24 @@ export default function TaskDetail({
           </ul>
         )}
       </section>
+      </DetailSection>
 
       {typeof loadTimeline === 'function' && (
-        <CoordinationTimeline
-          taskId={taskId}
-          agents={agents}
-          loadTimeline={loadTimeline}
-          refreshKey={`${refreshKey ?? ''}|${activityVersion ?? ''}|${panelVersion}`}
-        />
+        <DetailSection title="Coordination timeline">
+          <CoordinationTimeline
+            taskId={taskId}
+            agents={agents}
+            loadTimeline={loadTimeline}
+            refreshKey={`${refreshKey ?? ''}|${activityVersion ?? ''}|${panelVersion}`}
+          />
+        </DetailSection>
       )}
+    </aside>
+  );
+}
 
+function NoteForm({ uid, note, setNote, noteError, setNoteError, posting, submitNote }) {
+  return (
       <form className="detail-note-form" onSubmit={submitNote} noValidate>
         <label htmlFor={`${uid}-note`}>Add progress note</label>
         <textarea
@@ -388,6 +440,5 @@ export default function TaskDetail({
           </button>
         </div>
       </form>
-    </aside>
   );
 }

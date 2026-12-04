@@ -95,7 +95,7 @@ describe('TaskCard real AI action', () => {
     });
     expect(screen.getByText(/AI running… 1[2-3]s/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Run AI' })).toBeNull();
-    for (const name of ['Move to', 'Edit', 'Handoff', 'Delete']) {
+    for (const name of ['Move to', 'More']) {
       expect(screen.getByRole('button', { name }).disabled).toBe(true);
     }
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
