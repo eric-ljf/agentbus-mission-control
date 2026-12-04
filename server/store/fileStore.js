@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cloneState } from '../domain/common.js';
 import { TASK_PHASES } from '../domain/phase.js';
+import { TASK_STATUSES } from '../domain/validate.js';
 import { migrateStore } from './migrate.js';
 import { createSeedState, seedAgents } from './seed.js';
 
@@ -42,6 +43,7 @@ export function isValidState(s) {
   const tasksValid = s.tasks.every(
     (t) =>
       isObj(t) &&
+      TASK_STATUSES.includes(t.status) &&
       Number.isInteger(t.consecutiveRejections) &&
       t.consecutiveRejections >= 0 &&
       typeof t.needsAttention === 'boolean' &&
@@ -66,6 +68,24 @@ export function defaultWriteFile(filePath, data, options = {}) {
   }
 }
 
+const RENAME_RETRY_CODES = new Set(['EPERM', 'EBUSY', 'EACCES']);
+
+/**
+ * fs.renameSync with a few short retries. On Windows, antivirus scanners and editors briefly
+ * hold a freshly written file open, and the rename then fails with EPERM or EBUSY.
+ */
+export function renameWithRetry(from, to, { rename = fs.renameSync, attempts = 5, delayMs = 40 } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      rename(from, to);
+      return;
+    } catch (err) {
+      if (i >= attempts || !RENAME_RETRY_CODES.has(err?.code)) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delayMs * i);
+    }
+  }
+}
+
 /**
  * Create a single-file JSON store.
  * options: { filePath, writeFile?, broadcaster? }
@@ -81,7 +101,7 @@ export function createFileStore({ filePath, writeFile = defaultWriteFile, broadc
     const tmp = `${filePath}.${process.pid}.tmp`;
     try {
       writeFile(tmp, JSON.stringify(next, null, 2));
-      fs.renameSync(tmp, filePath);
+      renameWithRetry(tmp, filePath);
     } catch (err) {
       try {
         fs.rmSync(tmp, { force: true });

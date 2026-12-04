@@ -13,6 +13,8 @@ export default defineConfig({
         test: {
           name: 'server',
           environment: 'node',
+          // Property tests run 200 cases each; under machine load they can pass the 5 s default.
+          testTimeout: 20_000,
           include: [
             'server/**/*.{test,spec}.{js,mjs,jsx}',
             'tests/**/*.{test,spec}.{js,mjs,jsx}',

@@ -11,6 +11,15 @@ function findTask(state, id) {
   return task;
 }
 
+/**
+ * True for a network or device path: `\\server\share`, `//server/share`, `\\?\` and `\\.\`.
+ * Checking such a path makes Windows open an SMB connection (which can send the user's NTLM
+ * credentials to that server) and can block the API until the network times out.
+ */
+export function isNetworkPath(text) {
+  return typeof text === 'string' && /^[\\/]{2}/.test(text.trim());
+}
+
 function hasControlCharacter(text) {
   for (const ch of text) {
     const code = ch.codePointAt(0);
@@ -33,6 +42,9 @@ function validatePath(value) {
   }
   if (hasControlCharacter(trimmed)) {
     throw validationError('path', 'Worktree path must not contain control characters', 'invalid');
+  }
+  if (isNetworkPath(trimmed)) {
+    throw validationError('path', 'Worktree path must be a local folder, not a network or device path', 'network_path');
   }
   return trimmed;
 }

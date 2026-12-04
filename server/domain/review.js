@@ -3,7 +3,7 @@ import { cloneState, nextSeq, recordEvent } from './common.js';
 import { defaultPhaseFor } from './phase.js';
 import { validateProgressNote, validateVerdictComment } from './validate.js';
 
-const REJECTION_CAP = 3;
+export const REJECTION_CAP = 3;
 
 function findTask(state, id) {
   const task = state.tasks.find((t) => t.id === id);

@@ -132,6 +132,10 @@ export function changeStatus(state, id, to, opts, ctx) {
       throw validationError('reviewerId', 'A reviewer is required to move to In Review', 'required');
     }
     reviewerId = requireAgent(state, o.reviewerId, 'reviewerId');
+    // Same rule as the Review Gate: naming the assignee would leave a Verdict nobody may give.
+    if (reviewerId === task.assigneeId) {
+      throw validationError('reviewerId', 'Reviewer must not be the task assignee', 'reviewer_is_assignee');
+    }
   }
 
   const next = cloneState(state);

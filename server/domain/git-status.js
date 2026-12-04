@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isNetworkPath } from './worktree.js';
 
 /*
  * Read-only Git detection. Only file checks and file reads are used.
@@ -86,5 +87,7 @@ export function detectGitStatus(startDir) {
 export function worktreeStatusFor(task, gitStatus) {
   if (!task.worktree) return { status: 'not_configured', pathExists: null };
   if (gitStatus?.state !== 'available') return { status: 'unavailable', pathExists: null };
+  // Never probe a network path (older data may hold one): see isNetworkPath in worktree.js.
+  if (isNetworkPath(task.worktree.path)) return { status: 'recorded', pathExists: null };
   return { status: 'recorded', pathExists: fs.existsSync(task.worktree.path) };
 }

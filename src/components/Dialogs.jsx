@@ -181,6 +181,18 @@ function agentOptions(agents) {
   ));
 }
 
+/** Agents allowed to review a task: everyone except its assignee (an agent cannot review itself). */
+export function reviewerChoices(agents, assigneeId) {
+  return (agents ?? []).filter((a) => a.id !== assigneeId);
+}
+
+/** First preferred id that is a valid reviewer, otherwise the first valid reviewer, otherwise ''. */
+export function defaultReviewer(agents, assigneeId, preferred = []) {
+  const choices = reviewerChoices(agents, assigneeId);
+  for (const id of preferred) if (id && choices.some((a) => a.id === id)) return id;
+  return choices[0]?.id ?? '';
+}
+
 const errProps = (id, error, extra) => ({
   id,
   'aria-invalid': error ? 'true' : undefined,
@@ -318,10 +330,7 @@ export function ConfirmDelete({ task, onConfirm, onCancel }) {
 
 export function ReviewerPrompt({ agents = [], assigneeId, defaultReviewerId = 'rumi', onConfirm, onCancel }) {
   const uid = useId();
-  const initial = agents.some((a) => a.id === defaultReviewerId)
-    ? defaultReviewerId
-    : (agents.find((a) => a.id !== assigneeId)?.id ?? '');
-  const [reviewerId, setReviewerId] = useState(initial);
+  const [reviewerId, setReviewerId] = useState(() => defaultReviewer(agents, assigneeId, [defaultReviewerId]));
   const [error, setError] = useState(null);
 
   const submit = (e) => {
@@ -346,7 +355,7 @@ export function ReviewerPrompt({ agents = [], assigneeId, defaultReviewerId = 'r
             }}
             {...errProps(`${uid}-reviewer`, error)}
           >
-            {agentOptions(agents)}
+            {agentOptions(reviewerChoices(agents, assigneeId))}
           </select>
         </Field>
         <Actions busy={false} submitLabel="Move to In Review" onCancel={onCancel} />
@@ -416,7 +425,9 @@ export function VerdictDialog({ task, agents = [], initialVerdict, onSubmit, onC
   const uid = useId();
   const [verdict, setVerdict] = useState(initialVerdict ?? 'Approved');
   const [comment, setComment] = useState('');
-  const [reviewerId, setReviewerId] = useState(task?.reviewerId || 'rumi');
+  const [reviewerId, setReviewerId] = useState(() =>
+    defaultReviewer(agents, task?.assigneeId, [task?.reviewerId, 'rumi']),
+  );
   const { busy, fieldErrors, formError, clearField, run, setLocalErrors } = useSubmit(VERDICT_FIELDS);
 
   const submit = (e) => {
@@ -474,7 +485,7 @@ export function VerdictDialog({ task, agents = [], initialVerdict, onSubmit, onC
             }}
             {...errProps(`${uid}-reviewer`, fieldErrors.reviewerId)}
           >
-            {agentOptions(agents)}
+            {agentOptions(reviewerChoices(agents, task?.assigneeId))}
           </select>
         </Field>
         <Field
